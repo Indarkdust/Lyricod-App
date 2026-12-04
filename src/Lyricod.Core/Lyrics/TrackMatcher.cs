@@ -175,14 +175,17 @@ public static partial class TrackMatcher
     }
 
     /// <summary>The takes a note names: "live", "remix", "slowed".</summary>
-    /// <param name="video">A video's own words, where "LIVE映像" says live (see <see cref="ScriptEdge"/>); in a result's
-    /// note "抖音DJ版" stays that edition's name.</param>
+    /// <param name="video">A video's words outside its brackets, where "LIVE映像" says live (see <see cref="ScriptEdge"/>);
+    /// in a note "抖音DJ版" stays that edition's name.</param>
     internal static HashSet<string> Takes(string note, bool video = false) =>
         [.. Variant().Matches(Lower(note, video)).Select(m => Regex.Replace(m.Value, @"\s+", ""))];
 
-    /// <summary>Whether a video's text opens with a take: "Live at Nippon Budokan", "“LIVE” Music Video"; not "Long Live to Us".</summary>
+    /// <summary>
+    /// Whether a video's text opens with a take: "Live at Nippon Budokan", "“LIVE” Music Video"; not "Long Live to Us",
+    /// nor "DJ Snake", a name.
+    /// </summary>
     internal static bool OpensWithTake(string text) =>
-        Lower(text, edges: true) is var s && Variant().Match(s) is { Success: true, Index: var at } && Letters(s[..at]).Length == 0;
+        Lower(text, edges: true) is var s && Variant().Match(s) is { Success: true, Index: var at, Value: not "dj" } && Letters(s[..at]).Length == 0;
 
     static string Lower(string s, bool edges)
     {

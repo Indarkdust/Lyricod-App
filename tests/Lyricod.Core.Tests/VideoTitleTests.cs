@@ -120,6 +120,23 @@ public class VideoTitleTests
     }
 
     [Fact]
+    public void AnEditionInBracketsIsStillThatEdition()
+    {
+        var video = new LyricsSearch(isMusicPlayer: false, isBrowser: true).Readings(new Track { TrackId = "v", Title = "毛不易 - 消愁 (Live版)", Artist = "毛不易", Duration = 240 })[0];
+        Assert.True(VideoTitle.Score(["消愁 (Live版)"], ["毛不易"], 240, video) >= LyricsSearch.ConfidentScore);
+        Assert.True(VideoTitle.Score(["消愁"], ["毛不易"], 240, video) < LyricsSearch.ConfidentScore);
+    }
+
+    [Fact]
+    public void TheWholeTitleIsTheSongsName()
+    {
+        // As a music service in a browser titles it: the catalogue's name for the song itself.
+        var video = new LyricsSearch(isMusicPlayer: false, isBrowser: true).Readings(new Track { TrackId = "v", Title = "Come Together - 2019 Mix", Artist = "The Beatles - Topic", Duration = 240 })
+            .Single(r => r.Artist == "The Beatles");
+        Assert.True(VideoTitle.Score(["Come Together"], ["The Beatles"], 240, video) >= LyricsSearch.ConfidentScore);
+    }
+
+    [Fact]
     public void ADanceCoverPlaysTheSongAsReleased() => Assert.Equal("Boom Boom Bass",
         VideoTitle.Read("[KPOP IN PUBLIC VIENNA] - RIIZE 라이즈 'Boom Boom Bass' - [ONE TAKE] [DANCE COVER] [UNLXMITED] [4K]", "UNLXMITED")[0].Title);
 
