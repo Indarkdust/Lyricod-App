@@ -537,30 +537,31 @@ public class miletTests
     const string BilibiliOfficialChannel = "milet_music";
     const string TohoChannel = "TOHO animation チャンネル";
 
-    public static TheoryData<string, string, string, int, string, string, string> OfficialStoryVideoCases()
+    public static TheoryData<string, string, string, int, string, string, string, bool> OfficialStoryVideoCases()
     {
         // Verified YouTube watch-page durations. Frieren's announcement confirms the
         // special MV uses the full recording, not the cut in the separate creditless ED:
         // https://frieren-anime.jp/news/4900/
         // Bilibili title and uploader are from the app screenshot; 315 s is user-reported.
-        (string Id, string Raw, string Channel, int Seconds, string Recording)[] videos =
+        (string Id, string Raw, string Channel, int Seconds, string Recording, bool Shown)[] videos =
         [
             ("_1NbGbYG4qg", "milet「The Story of Us」MUSIC VIDEO (TVアニメ『葬送のフリーレン』第２期エンディングテーマ)",
-                OfficialChannel, 284, Story),
-            ("M3pdni5ZBwg", StoryBudokanVideoTitle, OfficialChannel, 315, StoryBudokan),
-            ("BV1hZXzBhEbk", StoryBudokanBilibiliTitle, BilibiliOfficialChannel, 315, StoryBudokan),
+                OfficialChannel, 284, Story, true),
+            ("M3pdni5ZBwg", StoryBudokanVideoTitle, OfficialChannel, 315, StoryBudokan, true),
+            ("BV1hZXzBhEbk", StoryBudokanBilibiliTitle, BilibiliOfficialChannel, 315, StoryBudokan, true),
             ("vQ8cH94ty3Y", "milet「The Story of Us」×『葬送のフリーレン』第2期 SPECIAL MUSIC VIDEO (MV)",
-                TohoChannel, 276, Story),
+                TohoChannel, 276, Story, true),
+            // As with Sunny: the studio names the show first and never says which cut it is, so nothing is shown.
             ("FY4Bx2qtkRM", "『葬送のフリーレン』第2期ノンクレジットエンディング映像／EDテーマ：「The Story of Us」milet／フリーレンED",
-                TohoChannel, 97, StoryAnime),
+                TohoChannel, 97, StoryAnime, false),
         ];
-        TheoryData<string, string, string, int, string, string, string> rows = new();
-        foreach (var (id, raw, channel, seconds, recording) in videos)
+        TheoryData<string, string, string, int, string, string, string, bool> rows = new();
+        foreach (var (id, raw, channel, seconds, recording, shown) in videos)
         {
-            rows.Add(id, raw, channel, seconds, recording, "right-first", "");
-            rows.Add(id, raw, channel, seconds, recording, "wrong-first", "");
+            rows.Add(id, raw, channel, seconds, recording, "right-first", "", shown);
+            rows.Add(id, raw, channel, seconds, recording, "wrong-first", "", shown);
             foreach (var other in StoryRecordings.Where(title => title != recording))
-                rows.Add(id, raw, channel, seconds, recording, "wrong-only", other);
+                rows.Add(id, raw, channel, seconds, recording, "wrong-only", other, shown);
         }
         return rows;
     }
@@ -568,14 +569,14 @@ public class miletTests
     [Theory]
     [MemberData(nameof(OfficialStoryVideoCases))]
     public Task OfficialStoryVideosSelectTheRightRecording(string id, string raw, string channel,
-        int seconds, string playing, string scenario, string distractor)
+        int seconds, string playing, string scenario, string distractor, bool shown)
     {
         var video = T(raw) with { TrackId = id, Artist = channel, Duration = seconds };
         var wrong = scenario == "wrong-only"
             ? [Released(distractor)]
             : StoryRecordings.Where(title => title != playing).Select(Released).ToArray();
         return CheckProviderRecording(video, new LyricsSearch(isMusicPlayer: false, isBrowser: true),
-            Released(playing), wrong, scenario);
+            Released(playing), wrong, scenario, shown);
     }
 
     [Theory]
