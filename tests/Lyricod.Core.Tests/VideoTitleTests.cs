@@ -105,6 +105,8 @@ public class VideoTitleTests
     [InlineData("KANA-BOON「シルエット」LIVE at CLUB CITTA’  2025.1.24", "KANA-BOON Official YouTube Channel", "シルエット", "KANA-BOON", false, true)]
     [InlineData("ヨルシカ - LIVE「晴る」", "ヨルシカ / n-buna Official", "晴る", "ヨルシカ", false, true)]
     [InlineData("神はサイコロを振らない「極彩」Official “LIVE” Music Video", "ART LOVE MUSIC", "極彩", "神はサイコロを振らない", false, true)]
+    [InlineData("Phil Wickham - Shepherd Boy - Live (Official Video)", "Phil Wickham", "Shepherd Boy", "Phil Wickham", false, true)]
+    [InlineData("Omoinotake | 幾億光年 - Live at 日本武道館", "Omoinotake", "幾億光年", "Omoinotake", false, true)]
     // A tour's film takes a tour's recording, not any live one.
     [InlineData("back number - 大不正解 / from 『back number “anti sleeps tour 2024” at SAITAMA SUPER ARENA』", "back number", "大不正解", "back number", false, false)]
     // The word is a singer's name.

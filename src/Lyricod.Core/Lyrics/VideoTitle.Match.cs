@@ -57,6 +57,9 @@ public static partial class VideoTitle
         // A take is the video's outside its brackets too: "優里 - カーテンコール / Live at CENTRAL26",
         // "back number - 大不正解 / from 『back number “anti sleeps tour 2024” at SAITAMA SUPER ARENA』".
         playing.UnionWith(TrackMatcher.Takes(Around(track, titleList, artistList), video: true));
+        // And after the dash of a title that names its artist: "Phil Wickham - Shepherd Boy - Live (Official Video)".
+        if (track.ArtistFromTitle && track.Title.IndexOf(" - ", StringComparison.Ordinal) is >= 0 and var dash)
+            playing.UnionWith(TrackMatcher.Takes(track.Title[(dash + 3)..]));
         if (!playing.SetEquals(offered)) return Math.Min(score, Unsure);
         // The title itself, or the name a result gives beside it in another script ("봄날 (Spring Day)"): not a
         // bracketed note ("Tour Diary (Paris)" isn't Paris, "Commentary (Lover)" isn't Lover).
