@@ -66,6 +66,7 @@ public sealed partial class PlaybackModel
         _loading?.Cancel();
         var cts = _loading = new CancellationTokenSource();
         _allLyrics = null;
+        _upgrade = null;
         Lyrics = null;
         CurrentIndex = null;
         BestMatchScore = null;
@@ -120,6 +121,13 @@ public sealed partial class PlaybackModel
                 if (cts.IsCancellationRequested || Track?.TrackId != track.TrackId) return;
                 IsSearching = false;
                 BestMatchScore = search.BestScore;
+                // Swapped under a line being sung, the line would come in and light up a second time.
+                if (early != null && CurrentIndex != null)
+                {
+                    _upgrade = found;
+                    Changed?.Invoke(Change.Diagnostics);
+                    return;
+                }
                 _allLyrics = found;
                 ApplyDisplayFilters();
             });
@@ -129,6 +137,15 @@ public sealed partial class PlaybackModel
     void ApplyDisplayFilters()
     {
         if (_allLyrics is not { } all) { Lyrics = null; CurrentIndex = null; Changed?.Invoke(Change.Lyrics | Change.Line); return; }
+        Lyrics = Display(all);
+        CurrentIndex = null;
+        Changed?.Invoke(Change.Lyrics);
+        Tick();
+    }
+
+    /// <summary>A copy as the settings show it: with or without credits, and the pronunciation of the chosen languages.</summary>
+    Lyrics? Display(Lyrics all)
+    {
         var languages = _settings.PronunciationLanguages.ToHashSet();
         var lines = all.Lines.Where(l => _settings.ShowCredits || !l.IsCredit)
             .Select((l, i) => l with
@@ -136,11 +153,8 @@ public sealed partial class PlaybackModel
                 Id = i, // ids are row indices
                 Pronunciation = l.Pronunciation is { Language: { } lang } p && languages.Contains(lang) ? p : null,
             }).ToList();
-        Lyrics = lines.Count == 0 ? null : new Lyrics(lines, all.Source, all.IsSynced)
+        return lines.Count == 0 ? null : new Lyrics(lines, all.Source, all.IsSynced)
             { Ref = all.Ref, TranslationRef = all.TranslationRef, MatchScore = all.MatchScore, Saved = all.Saved };
-        CurrentIndex = null;
-        Changed?.Invoke(Change.Lyrics);
-        Tick();
     }
 
     void OnSettingChanged(object? sender, PropertyChangedEventArgs e)

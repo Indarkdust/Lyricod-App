@@ -30,7 +30,22 @@ public sealed partial class PlaybackModel
         if (_stopped) return;
         double now = Position();
         var index = Lyrics?.LineIndex(now);
-        if (index != CurrentIndex)
+        double? swapAt = null;
+        if (index != CurrentIndex && _upgrade is { } better)
+        {
+            // The line gives way, and the held copy comes in with the change. Where its own next line starts a
+            // moment after this copy's, that start brings it: now, it would bring the line before back, all but sung.
+            if (IsPlaying && index is int to && to == CurrentIndex + 1 && Display(better)?.NextStart(now) is double start
+                && start - Lyrics!.Lines[to].Start <= CopySlack) swapAt = start;
+            else
+            {
+                _upgrade = null;
+                _allLyrics = better;
+                ApplyDisplayFilters();
+                return;
+            }
+        }
+        else if (index != CurrentIndex)
         {
             CurrentIndex = index;
             Changed?.Invoke(Change.Line);
@@ -39,8 +54,8 @@ public sealed partial class PlaybackModel
         _lineTimer.Stop();
         if (!IsPlaying || Lyrics is not { IsSynced: true } lyrics) return;
         int next = index is int i ? i + 1 : 0;
-        if (next >= lyrics.Lines.Count) return;
-        _lineTimer.Interval = TimeSpan.FromSeconds(Math.Max(lyrics.Lines[next].Start - now, 0) + 0.005);
+        if (swapAt == null && next >= lyrics.Lines.Count) return;
+        _lineTimer.Interval = TimeSpan.FromSeconds(Math.Max((swapAt ?? lyrics.Lines[next].Start) - now, 0) + 0.005);
         _lineTimer.Start();
     }
 

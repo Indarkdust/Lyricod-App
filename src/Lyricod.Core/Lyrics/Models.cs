@@ -78,6 +78,14 @@ public sealed class Lyrics
         return lo;
     }
 
+    /// <summary>When the line after the one at <paramref name="t"/> starts, or null on the last one.</summary>
+    public double? NextStart(double t)
+    {
+        if (!IsSynced) return null;
+        int next = LineIndex(t) is int i ? i + 1 : 0;
+        return next < Lines.Count ? Lines[next].Start : null;
+    }
+
     public Lyrics Copy() => new([.. Lines], Source, IsSynced) { Ref = Ref, TranslationRef = TranslationRef };
 }
 

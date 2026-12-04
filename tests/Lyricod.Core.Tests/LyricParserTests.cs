@@ -14,6 +14,9 @@ public class LyricParserTests
         Assert.Null(l.LineIndex(0.5));
         Assert.Equal(1, l.LineIndex(6));
         Assert.Equal(2, l.LineIndex(99));
+        Assert.Equal(1.5, l.NextStart(0.5));
+        Assert.Equal(10.0, l.NextStart(6));
+        Assert.Null(l.NextStart(99));
     }
 
     [Fact]

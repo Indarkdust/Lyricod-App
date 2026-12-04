@@ -92,6 +92,10 @@ public sealed partial class PlaybackModel
     long _artworkCutSince;
     /// <summary>Everything the source returned, with pronunciation worked out.</summary>
     Lyrics? _allLyrics;
+    /// <summary>A better-timed copy of what's showing, held until the line being sung gives way (see <see cref="Tick"/>).</summary>
+    Lyrics? _upgrade;
+    /// <summary>Two copies' starts of the same line are no further apart than this (seconds), nearly always.</summary>
+    const double CopySlack = 0.5;
     CancellationTokenSource? _loading;
     int _artworkTries;
     /// <summary>The song's length was corrected after it started (and searched again with it).</summary>
@@ -207,7 +211,7 @@ public sealed partial class PlaybackModel
         {
             if (NowPlaying != null)
             {
-                NowPlaying = null; Track = null; Lyrics = null; _allLyrics = null; CurrentIndex = null;
+                NowPlaying = null; Track = null; Lyrics = null; _allLyrics = null; _upgrade = null; CurrentIndex = null;
                 Artwork = null; ArtworkColor = null; ArtworkSize = null; _artworkWhole = false; _artworkCutSince = 0;
                 _artworkPendingSince = null;
                 _loading?.Cancel();
