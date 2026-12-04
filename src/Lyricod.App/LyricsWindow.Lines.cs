@@ -15,12 +15,13 @@ public sealed partial class LyricsWindow
 {
     /// <summary>What the window last showed: a song's lyrics, or the message in their place.</summary>
     object? _builtFor;
+    string? _builtSong;
     /// <summary>Measures a pronunciation's rows, in their font.</summary>
     readonly TextRuler _extraRuler;
 
     /// <summary>
-    /// What's new (another song's lyrics, or word that there are none) fades in; the same lyrics
-    /// laid out again (a resize, a setting) don't.
+    /// What's new (another song's lyrics, or word that there are none) fades in; the same song's
+    /// laid out again (a resize, a setting, a better-timed copy) don't.
     /// </summary>
     static void FadeIn(UIElement element)
     {
@@ -59,8 +60,11 @@ public sealed partial class LyricsWindow
             return;
         }
         Message.Visibility = Visibility.Collapsed;
-        if (!ReferenceEquals(_builtFor, lyrics)) FadeIn(Lines);
+        // A better-timed copy of the song that's showing takes its place without the fade.
+        string song = _model.Track.TrackId;
+        if (_builtFor is null or string || _builtSong != song) FadeIn(Lines);
         _builtFor = lyrics;
+        _builtSong = song;
         UpdatePadding();
         _linesWidth = TextWidth;
         foreach (var line in lyrics.Lines)
