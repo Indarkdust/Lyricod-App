@@ -121,8 +121,8 @@ public sealed partial class PlaybackModel
                 if (cts.IsCancellationRequested || Track?.TrackId != track.TrackId) return;
                 IsSearching = false;
                 BestMatchScore = search.BestScore;
-                // Swapped under a line being sung, the line would come in and light up a second time.
-                if (early != null && CurrentIndex != null)
+                // Swapped under a line being sung, the line would come in and light up a second time: the next line brings it.
+                if (early != null && CurrentIndex is int on && on + 1 < Lyrics!.Lines.Count)
                 {
                     _upgrade = found;
                     Changed?.Invoke(Change.Diagnostics);

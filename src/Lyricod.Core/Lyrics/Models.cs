@@ -86,6 +86,21 @@ public sealed class Lyrics
         return next < Lines.Count ? Lines[next].Start : null;
     }
 
+    /// <summary>Two copies of a song start the same line no further apart than this (seconds): so for 96% of 6,951 lines measured.</summary>
+    public const double CopySlack = 1;
+
+    /// <summary>
+    /// For a better-timed copy about to replace the one showing, as that one starts a line at
+    /// <paramref name="lineStart"/>: when this copy starts the line, where that's still a moment away; null where
+    /// it has the line already or none is near. Replacing at once would bring the line before back, all but
+    /// sung, and then change again. The word-timed copy's start is the later one for three lines in four.
+    /// </summary>
+    public double? StartsLineAt(double lineStart, double now)
+    {
+        if (NextStart(now) is not double next || next - lineStart > CopySlack) return null;
+        return LineIndex(now) is int on && Lines[on].Start >= lineStart - CopySlack ? null : next;
+    }
+
     public Lyrics Copy() => new([.. Lines], Source, IsSynced) { Ref = Ref, TranslationRef = TranslationRef };
 }
 

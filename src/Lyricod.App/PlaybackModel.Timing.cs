@@ -33,10 +33,9 @@ public sealed partial class PlaybackModel
         double? swapAt = null;
         if (index != CurrentIndex && _upgrade is { } better)
         {
-            // The line gives way, and the held copy comes in with the change. Where its own next line starts a
-            // moment after this copy's, that start brings it: now, it would bring the line before back, all but sung.
-            if (IsPlaying && index is int to && to == CurrentIndex + 1 && Display(better)?.NextStart(now) is double start
-                && start - Lyrics!.Lines[to].Start <= CopySlack) swapAt = start;
+            // The line gives way, and the held copy comes in with the change: or a moment on, with its own start of the line.
+            if (IsPlaying && index is int to && to == CurrentIndex + 1
+                && Display(better)?.StartsLineAt(Lyrics!.Lines[to].Start, now) is double start) swapAt = start;
             else
             {
                 _upgrade = null;

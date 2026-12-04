@@ -19,6 +19,25 @@ public class LyricParserTests
         Assert.Null(l.NextStart(99));
     }
 
+    [Theory]
+    [InlineData("[00:07.00]a\n[00:10.30]b\n[00:13.00]c", 10.3)] // its start of the line is a moment later: then
+    [InlineData("[00:07.00]a\n[00:11.50]b\n[00:14.00]c", null)] // too far to be the same line
+    [InlineData("[00:07.00]a\n[00:09.70]b\n[00:13.00]c", null)] // it started the line first
+    [InlineData("[00:07.00]a\n[00:09.70]b\n[00:10.30]c", null)] // on the line already, a short one
+    [InlineData("[00:07.00]a", null)] // its last line
+    public void BetterCopyTakesOverWithItsOwnStartOfTheLine(string lrc, double? at)
+    {
+        Assert.Equal(at, LyricParser.ParseLrc(lrc, null, "t")!.StartsLineAt(10.0, 10.005));
+    }
+
+    [Fact]
+    public void BetterCopyThatSplitsTheLineTakesOverWithTheFirstHalf()
+    {
+        var l = LyricParser.ParseLrc("[00:07.00]a\n[00:10.20]b\n[00:10.40]c\n[00:13.00]d", null, "t")!;
+        Assert.Equal(10.2, l.StartsLineAt(10.0, 10.005));
+        Assert.Null(l.StartsLineAt(10.0, 10.205));
+    }
+
     [Fact]
     public void NeteaseJsonCreditLines()
     {
