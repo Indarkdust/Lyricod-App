@@ -96,6 +96,33 @@ public class VideoTitleTests
         Assert.Equal(TrackMatcher.Versions(title), TrackMatcher.Versions(read.Title));
     }
 
+    /// <summary>
+    /// A video is the take its title names, wherever it names it: the song as released isn't its lyrics, a result
+    /// named as that take is. Real titles, with the singers a result lists.
+    /// </summary>
+    [Theory]
+    [InlineData("milet「The Story of Us」Live at Nippon Budokan (TVアニメ『葬送のフリーレン』第２期エンディングテーマ)", "milet Official YouTube Channel", "The Story of Us", "milet", false, true)]
+    [InlineData("KANA-BOON「シルエット」LIVE at CLUB CITTA’  2025.1.24", "KANA-BOON Official YouTube Channel", "シルエット", "KANA-BOON", false, true)]
+    [InlineData("ヨルシカ - LIVE「晴る」", "ヨルシカ / n-buna Official", "晴る", "ヨルシカ", false, true)]
+    [InlineData("神はサイコロを振らない「極彩」Official “LIVE” Music Video", "ART LOVE MUSIC", "極彩", "神はサイコロを振らない", false, true)]
+    // A tour's film takes a tour's recording, not any live one.
+    [InlineData("back number - 大不正解 / from 『back number “anti sleeps tour 2024” at SAITAMA SUPER ARENA』", "back number", "大不正解", "back number", false, false)]
+    // The word is a singer's name.
+    [InlineData("Major Lazer & DJ Snake - Lean On (feat. MØ) [Official 4K Music Video]", "Major Lazer Official", "Lean On", "Major Lazer/MØ/DJ Snake", true, false)]
+    [InlineData("Little Mix - Shout Out to My Ex (Official Video)", "Little Mix", "Shout Out to My Ex", "Little Mix", true, false)]
+    [InlineData("Live - Lightning Crashes", "LIVE", "Lightning Crashes", "Live", true, false)]
+    public void AVideoIsTheTakeItsTitleNames(string title, string channel, string song, string singers, bool released, bool live)
+    {
+        var video = new LyricsSearch(isMusicPlayer: false, isBrowser: true).Readings(new Track { TrackId = "v", Title = title, Artist = channel, Duration = 240 })[0];
+        string[] by = singers.Split('/');
+        Assert.Equal(released, VideoTitle.Score([song], by, 240, video) >= LyricsSearch.ConfidentScore);
+        Assert.Equal(live, VideoTitle.Score([$"{song} (Live)"], by, 240, video) >= LyricsSearch.ConfidentScore);
+    }
+
+    [Fact]
+    public void ADanceCoverPlaysTheSongAsReleased() => Assert.Equal("Boom Boom Bass",
+        VideoTitle.Read("[KPOP IN PUBLIC VIENNA] - RIIZE 라이즈 'Boom Boom Bass' - [ONE TAKE] [DANCE COVER] [UNLXMITED] [4K]", "UNLXMITED")[0].Title);
+
     [Theory]
     // Music services in a browser report the song itself: the whole title, by its artist, is read too.
     [InlineData("911 / Mr. Lonely", "Tyler, The Creator")]

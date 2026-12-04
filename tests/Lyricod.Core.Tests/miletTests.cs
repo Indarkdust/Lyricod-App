@@ -132,7 +132,7 @@ public class miletTests
         Assert.True(real.ArtistFromTitle);
 
         // A romanized title, made up here to try a learned alias.
-        const string raw = "milet \"unabara\" Live Music Video";
+        const string raw = "milet \"unabara\" Music Video";
         var read = VideoTitle.Read(raw, OfficialChannel)[0];
         Assert.Equal("unabara", read.Title);
         Assert.Equal(["milet"], read.Artists);

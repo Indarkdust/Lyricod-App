@@ -118,12 +118,15 @@ public static partial class VideoTitle
             if (IsChannel(marked, hint))
                 return [Reading(before.Length > 0 ? before : Ends(LeadingWords().Replace(after, "")), [marked], fromTitle: true)];
             var artists = Names(before);
-            // What follows is a singer only up to the next bracket or separator ("…【江南】官方完整版 MV", "《孤勇者》陳奕迅"),
-            // and after a quoted title only when nothing before it named one ("LUNARIS 'Fire' M/V Teaser").
-            if (!m.Groups["q"].Success || artists.Count == 0)
-                artists.AddRange(Names(Ends(LeadingWords().Replace(Regex.Split(after, @"[\(（\[［【★|]|\s[\-–—/]|[\-–—/]\s")[0], ""))));
+            // What follows, up to the next bracket or separator, is the song's take when it opens with one
+            // ("「The Story of Us」Live at Nippon Budokan"); else a singer ("…【江南】官方完整版 MV", "《孤勇者》陳奕迅"),
+            // after a quoted title only when nothing before it named one ("LUNARIS 'Fire' M/V Teaser").
+            var next = Ends(LeadingWords().Replace(Regex.Split(after, @"[\(（\[［【★|]|\s[\-–—/]|[\-–—/]\s")[0], ""));
+            bool take = TrackMatcher.OpensWithTake(next);
+            if (!take && (!m.Groups["q"].Success || artists.Count == 0)) artists.AddRange(Names(next));
             // "「Hello」(English Ver.)": a version after the title is still the title's.
-            var song = string.Join(' ', [marked, .. Bracket().Matches(after).Select(v => v.Value).Where(v => TrackMatcher.Versions(v).Count > 0)]);
+            var song = string.Join(' ', [marked, .. take ? [$"({next})"] : Array.Empty<string>(),
+                .. Bracket().Matches(after).Select(v => v.Value).Where(v => TrackMatcher.Versions(v).Count > 0)]);
             return [artists.Count > 0 ? Reading(song, artists, fromTitle: true) : Reading(song, Channel(hint), fromTitle: false)];
         }
 

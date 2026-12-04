@@ -56,9 +56,10 @@ public static partial class TrackMatcher
     [GeneratedRegex(@"finger\s*style|指弹|ソロギター|(?<![a-z])(?:violin|viola|cello|piano|harp|flute|sax(?:ophone)?|erhu|guzheng|music\s*box|小提琴|钢琴|二胡|古筝|八音盒|ピアノ|オルゴール)\s*(?:cover|sheet|翻奏|演奏)|instrumental|\binst\b|伴奏|纯音乐|off\s*vocal|karaoke|カラオケ|オフボーカル|backing\s*track|消音|no\s*vocals?")]
     private static partial Regex NoVocals();
 
-    // Another take of the same song. These words are common in titles ("Live Forever"), so
-    // they only count in a bracketed part or after " - ".
-    [GeneratedRegex(@"\blive\b|现场|演唱会|\btour\b|ツアー|巡演|巡回|remix|\bmix\b|acoustic|piano|钢琴|\bcover\b|翻自|翻唱|sped\s*up|slowed|加速|\bdj\b")]
+    // Another take of the same song. These words are common in titles ("Live Forever"), so in a song's title
+    // they only count in a bracketed part or after " - "; a video's can be anywhere around the song's name
+    // (VideoTitle.Score). A dance cover is danced to the song as released.
+    [GeneratedRegex(@"\blive\b|现场|演唱会|\btour\b|ツアー|巡演|巡回|remix|\bmix\b|acoustic|piano|钢琴|(?<!dance\s)\bcover\b|翻自|翻唱|sped\s*up|slowed|加速|\bdj\b")]
     private static partial Regex Variant();
 
     // Recordings a title names in words that read like something else: "inside you - From THE FIRST TAKE" like a
@@ -174,8 +175,20 @@ public static partial class TrackMatcher
     }
 
     /// <summary>The takes a note names: "live", "remix", "slowed".</summary>
-    internal static HashSet<string> Takes(string note) =>
-        [.. Variant().Matches(WordsHelper.ToSimplifiedChinese(note).ToLowerInvariant()).Select(m => Regex.Replace(m.Value, @"\s+", ""))];
+    /// <param name="video">A video's own words, where "LIVE映像" says live (see <see cref="ScriptEdge"/>); in a result's
+    /// note "抖音DJ版" stays that edition's name.</param>
+    internal static HashSet<string> Takes(string note, bool video = false) =>
+        [.. Variant().Matches(Lower(note, video)).Select(m => Regex.Replace(m.Value, @"\s+", ""))];
+
+    /// <summary>Whether a video's text opens with a take: "Live at Nippon Budokan", "“LIVE” Music Video"; not "Long Live to Us".</summary>
+    internal static bool OpensWithTake(string text) =>
+        Lower(text, edges: true) is var s && Variant().Match(s) is { Success: true, Index: var at } && Letters(s[..at]).Length == 0;
+
+    static string Lower(string s, bool edges)
+    {
+        s = WordsHelper.ToSimplifiedChinese(s).ToLowerInvariant();
+        return edges ? ScriptEdge().Replace(s, " ") : s;
+    }
 
     /// <summary>Whether a text names only a version ("Live", "伴奏", "English Ver."), not a song.</summary>
     internal static bool OnlyVersion(string s)

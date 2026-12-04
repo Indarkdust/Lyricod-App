@@ -51,6 +51,9 @@ public static partial class VideoTitle
         var shown = own.SelectMany(Bracketed).Concat(own.Select(t => t.Contains(" - ") ? t[(t.IndexOf(" - ", StringComparison.Ordinal) + 3)..] : ""))
             .Select(TrackMatcher.Letters).Concat(own.Concat(track.TitleAliases).Select(TrackMatcher.Normalize)).Where(t => t.Length > 0).ToHashSet();
         var playing = Notes(own, null, afterDash: false);
+        // A take is the video's wherever its title names it: "優里 - カーテンコール / Live at CENTRAL26",
+        // "back number - 大不正解 / from 『back number “anti sleeps tour 2024” at SAITAMA SUPER ARENA』".
+        playing.UnionWith(TrackMatcher.Takes(Around(track, titleList, artistList), video: true));
         var offered = Notes(titleList, shown, afterDash: true);
         offered.UnionWith(TrackMatcher.Versions(album ?? "").Where(v => v.StartsWith("lang:", StringComparison.Ordinal)));
         if (clip || !Credited(lead ?? artistList.Take(1), track) || !playing.SetEquals(offered)) return Math.Min(score, Unsure);
@@ -72,6 +75,27 @@ public static partial class VideoTitle
         // then up to each separator, since a name can hold one.
         return lead.SelectMany(a => CreditSeparator().Matches(a).Select(m => a[..m.Index]).Prepend(a))
             .Any(a => playing.Contains(TrackMatcher.Normalize(a)));
+    }
+
+    /// <summary>
+    /// A video's title around the song's name and the names a result gives its singers ("ヨルシカ - LIVE「晴る」" is
+    /// "LIVE" by ヨルシカ), whole words only ("IVE" isn't in "LIVE"); nothing when the song's name isn't found in it.
+    /// </summary>
+    static string Around(Track track, List<string> titles, List<string> artists)
+    {
+        var rest = Regex.Replace(track.RawTitle ?? "", @"\s+", " ");
+        bool found = false;
+        string Without(string name)
+        {
+            if (name.Trim().Length == 0) return rest;
+            var cut = Regex.Replace(rest, $@"(?<![A-Za-z0-9]){Regex.Escape(name.Trim())}(?![A-Za-z0-9])", " ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            found |= cut != rest;
+            return cut;
+        }
+        foreach (var title in titles.Append(track.Title).Select(TrackMatcher.BareTitle)) rest = Without(title);
+        if (!found) return "";
+        foreach (var artist in artists.SelectMany(a => CreditSeparator().Split(a).Append(a)).OrderByDescending(a => a.Length)) rest = Without(artist);
+        return rest;
     }
 
     static IEnumerable<string> Bracketed(string title) => TrackMatcher.Bracketed(WordsHelper.ToSimplifiedChinese(title).ToLowerInvariant());
