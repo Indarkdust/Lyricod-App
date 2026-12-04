@@ -327,11 +327,14 @@ public class miletTests
         { "Waterproof", 182974, "" },
         { "Swamp", 224150, "" },
         // The Story of Us: https://www.sonymusic.co.jp/artist/milet_music/discography/SECL-3297
-        { "The Story of Us", 267093, "" },
+        { Story, 267093, "" },
         { "Trace", 240333, "" },
         { "Anytime Anywhere - Piano Session", 247213, "" },
         // The Story of Us: https://www.sonymusic.co.jp/artist/milet_music/discography/SECL-3298
-        { "The Story of Us - Anime size", 0, "" },
+        { StoryAnime, 0, "" },
+        // Apple Music track 25 (duration in milliseconds); NetEase song 3375749148.
+        // https://music.apple.com/us/album/1895706562?i=6764259228
+        { StoryBudokan, 317091, "" },
         { "Trace - Short size", 0, "" },
         { "Anytime Anywhere - A.Gt Session", 234067, "" },
         // Made of Glass: https://www.sonymusic.co.jp/artist/milet_music/discography/SECL-3339
@@ -423,7 +426,7 @@ public class miletTests
             ["Fly High", "Fly High -Orchestra Ver.-(milet with NHK交響楽団)"],
             ["Flare", "Flare (FAULHABER & Crazy Donkey Remix) - SACRA BEATS Singles"],
             ["Trace", "Trace - Short size"],
-            ["The Story of Us", "The Story of Us - Anime size"],
+            StoryRecordings,
             ["絆ノ奇跡", "絆ノ奇跡 -Instrumental-", "絆ノ奇跡 -TV ver.-"],
             SunnyRecordings,
         ];
@@ -440,6 +443,11 @@ public class miletTests
         }
         return rows;
     }
+
+    const string Story = "The Story of Us";
+    const string StoryAnime = Story + " - Anime size";
+    const string StoryBudokan = Story + " (Live at Nippon Budokan \"Ray of Water\")";
+    static readonly string[] StoryRecordings = [Story, StoryAnime, StoryBudokan];
 
     const string SunnyAcoustic = "Sunny - A.Gt Session";
     const string SunnyAnime = "Sunny - Anime size";
@@ -463,7 +471,7 @@ public class miletTests
         return new(name, milliseconds > 0 ? milliseconds : name switch
         {
             "Anytime Anywhere TVサイズ 1stクール" or "Anytime Anywhere TVサイズ2ndクール" => 92000,
-            "The Story of Us - Anime size" => 91000,
+            StoryAnime => 91000,
             "Trace - Short size" => 94000,
             _ => throw new InvalidOperationException($"No independently sourced duration for {name}"),
         }, ["milet", .. credits.Split('|', StringSplitOptions.RemoveEmptyEntries)]);
@@ -520,6 +528,66 @@ public class miletTests
             : SunnyRecordings.Where(title => title != playing).Select(Released).ToArray();
         return CheckProviderRecording(track, new LyricsSearch(isMusicPlayer: false, isBrowser: true),
             Released(playing), wrong, scenario, shown);
+    }
+
+    const string StoryBudokanVideoTitle =
+        "milet「The Story of Us」Live at Nippon Budokan (TVアニメ『葬送のフリーレン』第２期エンディングテーマ)";
+    const string StoryBudokanBilibiliTitle =
+        "milet「The Story of Us」Live at Nippon Budokan(TV 动画『葬送的芙莉莲』第二季 ED)";
+    const string BilibiliOfficialChannel = "milet_music";
+    const string TohoChannel = "TOHO animation チャンネル";
+
+    public static TheoryData<string, string, string, int, string, string, string> OfficialStoryVideoCases()
+    {
+        // Verified YouTube watch-page durations. Frieren's announcement confirms the
+        // special MV uses the full recording, not the cut in the separate creditless ED:
+        // https://frieren-anime.jp/news/4900/
+        // Bilibili title and uploader are from the app screenshot; 315 s is user-reported.
+        (string Id, string Raw, string Channel, int Seconds, string Recording)[] videos =
+        [
+            ("_1NbGbYG4qg", "milet「The Story of Us」MUSIC VIDEO (TVアニメ『葬送のフリーレン』第２期エンディングテーマ)",
+                OfficialChannel, 284, Story),
+            ("M3pdni5ZBwg", StoryBudokanVideoTitle, OfficialChannel, 315, StoryBudokan),
+            ("BV1hZXzBhEbk", StoryBudokanBilibiliTitle, BilibiliOfficialChannel, 315, StoryBudokan),
+            ("vQ8cH94ty3Y", "milet「The Story of Us」×『葬送のフリーレン』第2期 SPECIAL MUSIC VIDEO (MV)",
+                TohoChannel, 276, Story),
+            ("FY4Bx2qtkRM", "『葬送のフリーレン』第2期ノンクレジットエンディング映像／EDテーマ：「The Story of Us」milet／フリーレンED",
+                TohoChannel, 97, StoryAnime),
+        ];
+        TheoryData<string, string, string, int, string, string, string> rows = new();
+        foreach (var (id, raw, channel, seconds, recording) in videos)
+        {
+            rows.Add(id, raw, channel, seconds, recording, "right-first", "");
+            rows.Add(id, raw, channel, seconds, recording, "wrong-first", "");
+            foreach (var other in StoryRecordings.Where(title => title != recording))
+                rows.Add(id, raw, channel, seconds, recording, "wrong-only", other);
+        }
+        return rows;
+    }
+
+    [Theory]
+    [MemberData(nameof(OfficialStoryVideoCases))]
+    public Task OfficialStoryVideosSelectTheRightRecording(string id, string raw, string channel,
+        int seconds, string playing, string scenario, string distractor)
+    {
+        var video = T(raw) with { TrackId = id, Artist = channel, Duration = seconds };
+        var wrong = scenario == "wrong-only"
+            ? [Released(distractor)]
+            : StoryRecordings.Where(title => title != playing).Select(Released).ToArray();
+        return CheckProviderRecording(video, new LyricsSearch(isMusicPlayer: false, isBrowser: true),
+            Released(playing), wrong, scenario);
+    }
+
+    [Theory]
+    [InlineData(StoryBudokanVideoTitle, OfficialChannel)]
+    [InlineData(StoryBudokanBilibiliTitle, BilibiliOfficialChannel)]
+    public void StoryBudokanVideoKeepsTheLiveCreditInItsSongReading(string raw, string channel)
+    {
+        var readings = VideoTitle.Read(raw, channel);
+        Assert.True(readings.Any(r => r.Artists.Contains("milet", StringComparer.OrdinalIgnoreCase)
+            && r.Title.Contains(Story, StringComparison.OrdinalIgnoreCase)
+            && r.Title.Contains("Live at Nippon Budokan", StringComparison.OrdinalIgnoreCase)),
+            $"Expected a milet song reading retaining the live credit; read: {string.Join(" | ", readings.Select(r => r.Title))}");
     }
 
     static async Task CheckProviderRecording(Track track, LyricsSearch search, Recording want,
