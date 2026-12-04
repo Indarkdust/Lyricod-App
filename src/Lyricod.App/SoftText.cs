@@ -48,16 +48,29 @@ sealed class SoftText
     public TextBlock Text { get; }
 
     /// <summary>Softens the text by <paramref name="radius"/> points (0 is sharp).</summary>
-    public void Blur(double radius)
+    public void Blur(double radius, bool animate = true)
     {
         if (Math.Abs(radius - _radius) < 0.01) return;
         bool soft = radius >= 0.5;
         _radius = radius;
+        var fade = _fader.OpacityTransition;
+        if (!animate) _fader.OpacityTransition = null;
         // Not quite 0: WinUI doesn't draw a fully transparent text's shape, and the blurred copy needs it.
         _fader.Opacity = soft ? 0.01 : 1;
-        Animate("Opacity", soft ? 1 : 0);
+        _fader.OpacityTransition = fade;
         // A shadow needs about twice the radius to look as soft as a blur of that radius.
-        if (soft) Animate("BlurRadius", (float)(radius * 2));
+        if (animate)
+        {
+            Animate("Opacity", soft ? 1 : 0);
+            if (soft) Animate("BlurRadius", (float)(radius * 2));
+        }
+        else
+        {
+            _shadow.StopAnimation("Opacity");
+            _shadow.StopAnimation("BlurRadius");
+            _shadow.Opacity = soft ? 1 : 0;
+            if (soft) _shadow.BlurRadius = (float)(radius * 2);
+        }
     }
 
     void Animate(string property, float to)

@@ -74,9 +74,6 @@ public sealed partial class LyricsWindow
                 Spacing = _fontSize * 0.2, Margin = new Thickness(0, 0, 0, _fontSize * 0.73),
                 HorizontalAlignment = _settings.LyricsCentered ? HorizontalAlignment.Center : HorizontalAlignment.Left,
                 Background = new SolidColorBrush(Colors.Transparent), // hit-testable for clicks
-                // Fading and shrinking run on the compositor.
-                OpacityTransition = new ScalarTransition { Duration = Transition },
-                ScaleTransition = new Vector3Transition { Duration = Transition },
             };
             // Lines shrink towards their start (or middle, when centred).
             panel.SizeChanged += (_, e) => panel.CenterPoint =
@@ -95,6 +92,12 @@ public sealed partial class LyricsWindow
             Lines.Children.Add(panel);
         }
         MoveToCurrent(animate: false);
+        // Fading and shrinking run on the compositor: from here on, so the lines come up as they'll stay.
+        foreach (var view in _views)
+        {
+            view.Panel.OpacityTransition = new ScalarTransition { Duration = Transition };
+            view.Panel.ScaleTransition = new Vector3Transition { Duration = Transition };
+        }
     }
 
     /// <summary>How bright the part of the sung line still to come is.</summary>
@@ -255,7 +258,7 @@ public sealed partial class LyricsWindow
     /// further they are (up to 8 points of blur). Unsynced lyrics are all plain. While the user
     /// scrolls the lyrics the others are sharp and a little brighter, to be read.
     /// </summary>
-    void ApplyDistance(LineView view)
+    void ApplyDistance(LineView view, bool animate = true)
     {
         bool synced = _model.Lyrics is { IsSynced: true };
         bool current = synced && view.Line.Id == _current;
@@ -263,7 +266,7 @@ public sealed partial class LyricsWindow
         view.Panel.Opacity = !synced ? 0.85 : current ? 1 : _browsing ? 0.5 : 0.35 * Math.Max(0.45, 1 - (distance - 1) * 0.12);
         view.Panel.Scale = current || !synced ? Vector3.One : new Vector3(0.96f, 0.96f, 1);
         double blur = !synced || current || _current == null || _browsing || !_settings.LyricsBlurDistant ? 0 : Math.Min(distance * 1.2, 8);
-        foreach (var soft in view.Soft) soft.Blur(blur);
+        foreach (var soft in view.Soft) soft.Blur(blur, animate);
     }
 
     Func<string, double> Measure(FontFamily font)
@@ -310,7 +313,7 @@ public sealed partial class LyricsWindow
             }
         }
         if (index is int i) RenderLine(_views[i], current: true);
-        foreach (var view in _views) ApplyDistance(view);
+        foreach (var view in _views) ApplyDistance(view, animate);
         AnimateCurrent();
         // Not while the user is looking around: the window goes back when they've stopped.
         if (!_browsing) ScrollToCurrent(animate);
