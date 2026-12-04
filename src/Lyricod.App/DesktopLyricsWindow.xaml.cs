@@ -85,7 +85,7 @@ public sealed partial class DesktopLyricsWindow : Window
         _drag = new OverlayDrag(this, _overlay);
         _drag.Watch(_handle);
         _handle.PointerPressed += (_, e) => { try { _drag.Press(_handle, e); } catch (Exception x) { Log.Write(x); } };
-        _drag.Moved += to => AppWindow.Move(to);
+        _drag.Moved += OnDragMoved;
         _drag.Ended += OnDragEnded;
         // The pointer is checked often only near the lyrics; a few times a second otherwise.
         _pointerTimer = DispatcherQueue.CreateTimer();
@@ -242,6 +242,18 @@ public sealed partial class DesktopLyricsWindow : Window
         _overlay.SetClickThrough(true);
     }
 
+    /// <summary>
+    /// Carried, the strip goes where the pointer takes it, except across while it's near the centre of the screen
+    /// under it: there it sits centred, as a reset strip does. The pointer's travel is still counted from the
+    /// press, so it leaves the centre without a jump.
+    /// </summary>
+    void OnDragMoved(PointInt32 to)
+    {
+        var size = AppWindow.Size;
+        var area = DisplayArea.GetFromPoint(new PointInt32(to.X + size.Width / 2, to.Y + size.Height / 2), DisplayAreaFallback.Nearest).WorkArea;
+        AppWindow.Move(new PointInt32(StripPlacement.SnapLeft(to.X, size.Width, area.X, area.Width, IslandPlacement.SnapRange * _overlay.Scale), to.Y));
+    }
+
     /// <summary>Let go: saved where it is, as the strip's own top-left.</summary>
     void OnDragEnded(bool moved)
     {
@@ -252,6 +264,8 @@ public sealed partial class DesktopLyricsWindow : Window
         }
         // A placing that came while it was carried (a new height, say) waited for this.
         Place();
+        // Centred, it may have come out from under the pointer: the handle stays its moment from now, not from the press.
+        _reveal.Update(false, true, PlaybackModel.Now);
     }
 
     /// <summary>With the display off, the pointer isn't followed.</summary>

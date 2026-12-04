@@ -46,4 +46,25 @@ public class StripPlacementTests
         Assert.Equal(600, Handle(520, 600, 2520));
         Assert.Equal(656, Handle(650, 600, 2520));
     }
+
+    [Theory]
+    [InlineData(500, 510)]   // coming from the left: a 900 strip on a 1920 screen is centred at 510
+    [InlineData(522, 510)]   // from the right, at the edge of the range
+    [InlineData(510, 510)]
+    [InlineData(497, 497)]   // past it, the strip is where the pointer has it
+    [InlineData(523, 523)]
+    [InlineData(40, 40)]
+    public void ADraggedStripSitsCentredOnItsScreenWhileNearIt(int left, int expected) =>
+        Assert.Equal(expected, StripPlacement.SnapLeft(left, 900, 0, 1920, IslandPlacement.SnapRange));
+
+    [Fact]
+    public void TheStripSnapsOnTheScreenItIsOnAndByItsScale()
+    {
+        // A screen to the left of the main one, and a strip wider than its screen.
+        Assert.Equal(-1410, StripPlacement.SnapLeft(-1400, 900, -1920, 1920, 12));
+        Assert.Equal(-210, StripPlacement.SnapLeft(-200, 1800, 0, 1380, 12));
+        // At 150% the range is half as wide again, and the strip is where a reset one is put, odd widths too.
+        Assert.Equal(604, StripPlacement.SnapLeft(590, 1350, 0, 2559, 18));
+        Assert.Equal(585, StripPlacement.SnapLeft(585, 1350, 0, 2559, 18));
+    }
 }
