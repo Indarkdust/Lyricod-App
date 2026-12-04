@@ -209,7 +209,7 @@ public sealed partial class PlaybackModel
         {
             if (NowPlaying != null)
             {
-                NowPlaying = null; Track = null; Lyrics = null; _allLyrics = null; CurrentIndex = null;
+                NowPlaying = null; Track = null; Lyrics = null; _allLyrics = null; _upgrade = null; CurrentIndex = null;
                 Artwork = null; ArtworkColor = null; ArtworkSize = null; _artworkWhole = false; _artworkCutSince = 0;
                 _artworkPendingSince = null;
                 _loading?.Cancel();

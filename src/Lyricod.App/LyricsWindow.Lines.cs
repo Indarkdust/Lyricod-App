@@ -62,7 +62,7 @@ public sealed partial class LyricsWindow
         Message.Visibility = Visibility.Collapsed;
         // A better-timed copy of the song that's showing takes its place without the fade.
         string song = _model.Track.TrackId;
-        if (_builtFor is null or string || _builtSong != song) FadeIn(Lines);
+        if (_builtFor is string || _builtSong != song) FadeIn(Lines);
         _builtFor = lyrics;
         _builtSong = song;
         UpdatePadding();
