@@ -139,8 +139,9 @@ public sealed partial class PlaybackModel
         if (_upgrade != null) { _allLyrics = _upgrade; _upgrade = null; }
         if (_allLyrics is not { } all) { Lyrics = null; CurrentIndex = null; Changed?.Invoke(Change.Lyrics | Change.Line); return; }
         Lyrics = Display(all);
-        CurrentIndex = null;
-        Changed?.Invoke(Change.Lyrics);
+        // With the line being sung, so they're laid out where the song is.
+        CurrentIndex = Lyrics?.LineIndex(Position());
+        Changed?.Invoke(Change.Lyrics | Change.Line);
         Tick();
     }
 
