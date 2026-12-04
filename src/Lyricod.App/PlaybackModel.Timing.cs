@@ -38,8 +38,6 @@ public sealed partial class PlaybackModel
                 && Display(better)?.StartsLineAt(Lyrics!.Lines[to].Start, now) is double start) swapAt = start;
             else
             {
-                _upgrade = null;
-                _allLyrics = better;
                 ApplyDisplayFilters();
                 return;
             }

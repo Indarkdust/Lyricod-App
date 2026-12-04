@@ -125,7 +125,6 @@ public sealed partial class PlaybackModel
                 if (early != null && CurrentIndex is int on && on + 1 < Lyrics!.Lines.Count)
                 {
                     _upgrade = found;
-                    Changed?.Invoke(Change.Diagnostics);
                     return;
                 }
                 _allLyrics = found;
@@ -136,6 +135,8 @@ public sealed partial class PlaybackModel
 
     void ApplyDisplayFilters()
     {
+        // Laid out afresh anyway: a held copy comes in with it.
+        if (_upgrade != null) { _allLyrics = _upgrade; _upgrade = null; }
         if (_allLyrics is not { } all) { Lyrics = null; CurrentIndex = null; Changed?.Invoke(Change.Lyrics | Change.Line); return; }
         Lyrics = Display(all);
         CurrentIndex = null;
