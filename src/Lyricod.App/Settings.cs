@@ -64,6 +64,7 @@ public sealed class Settings : INotifyPropertyChanged
     bool _showDesktopLyrics;
     double _desktopFontSize = 30;
     string _sungColor = "#8CD9FF";
+    bool _desktopAlbumColour;
     SecondLine _secondLine = SecondLine.TranslationOrNext;
     int? _desktopX, _desktopY;
 
@@ -139,6 +140,8 @@ public sealed class Settings : INotifyPropertyChanged
     public double DesktopFontSize { get => _desktopFontSize; set => Set(ref _desktopFontSize, Math.Clamp(value, 18, 48)); }
     /// <summary>"#RRGGBB".</summary>
     public string SungColor { get => _sungColor; set => Set(ref _sungColor, value); }
+    /// <summary>What's sung takes the album cover's colour; <see cref="SungColor"/> for a cover with no clear one.</summary>
+    public bool DesktopAlbumColour { get => _desktopAlbumColour; set => Set(ref _desktopAlbumColour, value); }
     public SecondLine SecondLine { get => _secondLine; set => Set(ref _secondLine, value); }
     /// <summary>Where the strip was dragged to (screen pixels), or null for bottom centre.</summary>
     public int? DesktopX { get => _desktopX; set => Set(ref _desktopX, value); }

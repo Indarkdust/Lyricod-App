@@ -81,6 +81,7 @@
   <data name="AppearanceHeading" xml:space="preserve"><value>Appearance</value></data>
   <data name="TextSize" xml:space="preserve"><value>Text size</value></data>
   <data name="Points" xml:space="preserve"><value>{0} pt</value></data>
+  <data name="DesktopAlbumColour" xml:space="preserve"><value>Match sung colour to album art</value></data>
   <data name="SungColour" xml:space="preserve"><value>Sung colour</value></data>
   <data name="CustomColour" xml:space="preserve"><value>Any colour</value></data>
   <data name="LayoutLabel" xml:space="preserve"><value>Under the line</value></data>

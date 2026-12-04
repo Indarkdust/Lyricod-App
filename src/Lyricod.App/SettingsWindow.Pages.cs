@@ -65,7 +65,12 @@ public sealed partial class SettingsWindow
 
         Heading(L.Get("AppearanceHeading"));
         Card(L.Get("TextSize"), null, TextSize());
-        Card(L.Get("SungColour"), null, Colours());
+        Card(L.Get("DesktopAlbumColour"), L.Get("AlbumColourDetail"), Toggle(nameof(Settings.DesktopAlbumColour), () => _settings.DesktopAlbumColour, v => _settings.DesktopAlbumColour = v));
+        var colours = new ContentControl { Content = Colours() };
+        void SyncColours() => colours.IsEnabled = !_settings.DesktopAlbumColour;
+        Watch(nameof(Settings.DesktopAlbumColour), SyncColours);
+        SyncColours();
+        Card(L.Get("SungColour"), null, colours);
         Card(L.Get("LayoutLabel"), L.Get("LayoutDetail"), Layout(nameof(Settings.SecondLine), () => _settings.SecondLine, v => _settings.SecondLine = v, rows: 2));
     }
 

@@ -298,9 +298,13 @@ public sealed partial class DesktopLyricsWindow : Window
         Third.FontSize = Math.Round(f * UnderScale);
         Second.FontWeight = Third.FontWeight = Fonts.SemiboldWeight;
         Second.MaxWidth = Third.MaxWidth = StripWidth - 2 * SidePadding;
-        _sung.Color = _sungUnder.Color = ParseColor(_settings.SungColor);
+        ApplyColour();
         _widths.Clear();
     }
+
+    /// <summary>What's sung is in the album's colour, or the chosen one when that's off or the cover has no clear colour.</summary>
+    void ApplyColour() => _sung.Color = _sungUnder.Color =
+        _settings.DesktopAlbumColour && _model.ArtworkColor is { } album ? album : ParseColor(_settings.SungColor);
 
     internal static Windows.UI.Color ParseColor(string hex)
     {
@@ -351,6 +355,7 @@ public sealed partial class DesktopLyricsWindow : Window
 
     void OnModelChanged(PlaybackModel.Change change)
     {
+        if (change.HasFlag(PlaybackModel.Change.Artwork)) ApplyColour();
         if (change.HasFlag(PlaybackModel.Change.Track) || change.HasFlag(PlaybackModel.Change.Lyrics) || change.HasFlag(PlaybackModel.Change.Line))
             Render();
         else if (change.HasFlag(PlaybackModel.Change.Clock))
@@ -365,6 +370,9 @@ public sealed partial class DesktopLyricsWindow : Window
                 ApplyStyle();
                 Place();
                 Render();
+                break;
+            case nameof(Settings.DesktopAlbumColour):
+                ApplyColour();
                 break;
             case nameof(Settings.SecondLine):
                 ApplyStyle();
