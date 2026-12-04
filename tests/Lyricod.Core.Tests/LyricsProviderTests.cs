@@ -241,6 +241,25 @@ public class LyricsProviderTests
     }
 
     [Theory]
+    [InlineData("North (Summer in the City)", "South (Summer in the City)")]
+    [InlineData("組曲 - 春の歌", "組曲 - 秋の歌")]
+    [InlineData("組曲 – 春の歌", "組曲 – 秋の歌")]
+    [InlineData("組曲 — 春の歌", "組曲 — 秋の歌")]
+    public async Task DifferentSongNamesDoNotTeachOneAnothersTranslations(string playing, string offered)
+    {
+        var songs = JsonSerializer.Serialize(new { result = new { songs = new[]
+        {
+            new { id = 1, name = offered, tns = new[] { "Autumn Song" }, ar = new[] { new { name = "Singer" } }, dt = 128000 },
+            new { id = 2, name = "Autumn Song", tns = Array.Empty<string>(), ar = new[] { new { name = "Singer" } }, dt = 128000 },
+        } } });
+        using var fixture = new Fixture(_ => Response(songs));
+        var track = Track() with { Title = playing };
+        var candidates = await fixture.Provider.NeteaseCandidates(track.Title, track, TestContext.Current.CancellationToken);
+        Assert.Equal(2, candidates.Count);
+        Assert.All(candidates, c => Assert.False(c.TitleMatched));
+    }
+
+    [Theory]
     [InlineData("泡沫 (G.E.M.重生版)", 2)]
     [InlineData("泡沫", 1)]
     public async Task OfEquallyGoodResultsTheOneTitledInFullIsTaken(string title, long expected)

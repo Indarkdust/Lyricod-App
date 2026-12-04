@@ -6,6 +6,70 @@ public class MatchingAndCacheTests
 {
     static Track T(string title, string artist, double duration) => new() { TrackId = "x", Title = title, Artist = artist, Duration = duration };
 
+    [Theory]
+    [InlineData("North (Live)", "South (Live)", false)]
+    [InlineData("North (Summer in the City)", "South (Summer in the City)", false)]
+    [InlineData("42 (Summer in the City)", "North (Summer in the City)", false)]
+    [InlineData("(Intro)", "(Intro)", true)]
+    [InlineData("North (Long Live)", "Long Live", true)]
+    [InlineData("North (Live at the Hall)", "South (Live at the Hall)", false)]
+    [InlineData("North (Singer's Version)", "South (Singer's Version)", false)]
+    [InlineData("北岸 (粤)", "南岸 (粤)", false)]
+    [InlineData("北岸 (重生版)", "南岸 (重生版)", false)]
+    [InlineData("北岸 (feat. Guest)", "南岸 (feat. Guest)", false)]
+    [InlineData("North (feat. Guest)", "South (feat. Guest)", false)]
+    [InlineData("North (From a Film)", "South (From a Film)", false)]
+    [InlineData("De mí para ti (From Me to You)", "From Me to You", true)]
+    [InlineData("Луна (Moon)", "Luna (Moon)", true)]
+    [InlineData("North (From a Film)", "Film", false)]
+    [InlineData("大海 (From Eden)", "From Eden", true)]
+    [InlineData("月 (Moon)", "달 (Moon)", true)]
+    [InlineData("長生 (Live Forever)", "Live Forever", true)]
+    public void BracketedTitlesDistinguishNamesFromRecordingLabels(string playing, string offered, bool matches)
+    {
+        var track = T(playing, "Singer", 200);
+        Assert.Equal(matches, TrackMatcher.TitleMatches([offered], track));
+    }
+
+    [Theory]
+    [InlineData("月 (Moon)", "太陰", "달 (Moon)")]
+    [InlineData("Evening Light (Movie Ver.)", "夕映え", "夕映え (Movie Ver.)")]
+    public void AProviderAliasCarriesItsOwnTitleAndEdition(string playing, string name, string alias)
+    {
+        var track = T(playing, "Singer", 200);
+        var first = TrackMatcher.Rate([name, alias], ["Singer"], 200, track, null);
+        Assert.True(first.TitleMatched);
+        Assert.Equal(first, TrackMatcher.Rate([alias, name], ["Singer"], 200, track, null));
+    }
+
+    [Theory]
+    [InlineData("西岸 (Movie Ver.)", "Singer", 200, true)]
+    [InlineData("西岸 ( Movie Ver. )", "Singer", 200, true)]
+    [InlineData("西岸 (Movie Ver.)", "Singer", 202, false)]
+    [InlineData("西岸 (Movie Ver.)", "Singer", 0, false)]
+    [InlineData("西岸 (Movie Ver.)", "Other", 200, false)]
+    [InlineData("West (Movie Ver.)", "Singer", 200, false)]
+    [InlineData("西岸 (Radio Ver.)", "Singer", 200, false)]
+    public void SharedEditionNeedsIndependentArtistAndLength(string offered, string artist, double duration, bool matches)
+    {
+        var track = T("Bay (Movie Version)", "Singer", 200);
+        Assert.Equal(matches, TrackMatcher.Rate([offered], [artist], duration, track, null).TitleMatched);
+    }
+
+    [Theory]
+    [InlineData("Zhou Shen", "en（王翊恩）", false)]
+    [InlineData("Rae", "A", false)]
+    [InlineData("IU", "IU", true)]
+    [InlineData("IU (아이유)，SUGA (슈가)", "IU", true)]
+    [InlineData("Guest / IU", "IU", true)]
+    [InlineData("Guest feat. IU", "IU", true)]
+    [InlineData("아이유 IU", "IU", true)]
+    public void ShortArtistNameMatchesAWholeCredit(string playing, string offered, bool expected)
+    {
+        Assert.Equal(expected, TrackMatcher.ArtistMatches([offered], T("Song", playing, 240)));
+        Assert.Equal(expected, TrackMatcher.ArtistMatches([playing], T("Song", offered, 240)));
+    }
+
     [Fact]
     public void MatcherPrefersSameDuration()
     {
