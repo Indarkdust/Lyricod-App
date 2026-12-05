@@ -200,4 +200,78 @@ public class LyricFollowTests
         Assert.Equal("QQ Music + NetEase", merged.Source);
         Assert.Equal(["在梦里 绽放", "花儿 凋零"], merged.Parse()!.Lines.Select(x => x.Translation));
     }
+
+    [Fact]
+    public void ACreditThatStartsNearerDoesNotTakeTheFirstLinesTranslation()
+    {
+        // QQ Music lists its credits up to the first line; NetEase has the line a little earlier, nearer the last credit.
+        const string qrc = """
+            [0,203]The (0,100)Story(100,103)
+            [204,67]词：milet(204,67)
+            [772,204]制作人：Evan Call(772,204)
+            [977,1638]So (977,400)don't (1377,400)you (1777,400)worry(2177,438)
+            [3673,3482]あなた(3673,1000)に(4673,500)
+            """;
+        var l = Merged(qrc, "[00:00.817]So don't you worry\n[00:03.525]あなたに", "[00:00.817]所以你不用担心\n[00:03.525]为了不让你知晓");
+        Assert.Equal([null, null, null, "所以你不用担心", "为了不让你知晓"], l.Lines.Select(x => x.Translation));
+    }
+
+    /// <summary>NetEase's own words beside its own line-timed lyrics, translation and romaji.</summary>
+    static Lyrics Netease(string yrc, string lrc, string translation, string? romanization = null) =>
+        new RawLyrics { Source = "NetEase", Yrc = yrc, Lrc = lrc, Translation = translation, Romanization = romanization, Ref = LyricsRef.Netease(7) }.Parse()!;
+
+    [Fact]
+    public void ALineTimedLongBeforeItsLineTimedCopyKeepsItsTranslation()
+    {
+        // The words' line starts as the line before ends, two seconds before it is sung: past a second from its translation.
+        const string yrc = "[13770,1380](13770,700,0)It's (14470,680,0)time\n[15150,4510](15150,2000,0)But (17150,2510,0)I\n[20810,6240](20810,3000,0)消(23810,3240,0)そ";
+        var l = Netease(yrc, "[00:13.689]It's time\n[00:17.097]But I\n[00:20.884]消そ", "[00:13.689]是时候了\n[00:17.097]但我\n[00:20.884]消除", "[00:20.884]ke so");
+        Assert.Equal(["是时候了", "但我", "消除"], l.Lines.Select(x => x.Translation));
+        Assert.Equal([null, null, "ke so"], l.Lines.Select(x => x.Pronunciation?.Text));
+    }
+
+    [Fact]
+    public void LinesTimedALineEarlyTakeTheirOwnTranslations()
+    {
+        // Each line of theirs starts nearest the line after the one it is.
+        const string yrc = "[10000,2800](10000,2800,0)One\n[13000,2800](13000,2800,0)Two\n[16000,2800](16000,2800,0)Three";
+        var l = Netease(yrc, "[00:12.60]One\n[00:15.70]Two\n[00:18.60]Three", "[00:12.60]一\n[00:15.70]二\n[00:18.60]三");
+        Assert.Equal(["一", "二", "三"], l.Lines.Select(x => x.Translation));
+    }
+
+    [Fact]
+    public void ALineKnownByItsTextTakesNoOthersTranslation()
+    {
+        // Theirs has a line the words lack, just before one they share: it came first and was the line's translation.
+        const string yrc = "[10000,2000](10000,2000,0)Hello\n[20000,2000](20000,2000,0)World";
+        var l = Netease(yrc, "[00:09.80](echo)\n[00:10.00]Hello\n[00:20.00]World", "[00:09.80]回声\n[00:10.00]你好\n[00:20.00]世界");
+        Assert.Equal(["你好", "世界"], l.Lines.Select(x => x.Translation));
+    }
+
+    [Fact]
+    public void ALineSungTwiceTakesItsTranslationsInTurn()
+    {
+        // Both of theirs start nearest the first: the second is the line about to be sung.
+        const string yrc = "[10100,300](10100,300,0)Hey\n[10600,300](10600,300,0)Hey";
+        var l = Netease(yrc, "[00:10.00]Hey\n[00:10.20]Hey", "[00:10.00]嘿\n[00:10.20]嘿呀");
+        Assert.Equal(["嘿", "嘿呀"], l.Lines.Select(x => x.Translation));
+    }
+
+    [Fact]
+    public void ATranslationTimedApartFromItsLyricsGoesByTime()
+    {
+        // No entry at the times its lyrics have: the line known by its text still takes the nearest.
+        const string yrc = "[10000,2000](10000,2000,0)Hello\n[20000,2000](20000,2000,0)World";
+        var l = Netease(yrc, "[00:10.00]Hello\n[00:20.00]World", "[00:10.30]你好\n[00:20.30]世界");
+        Assert.Equal(["你好", "世界"], l.Lines.Select(x => x.Translation));
+    }
+
+    [Fact]
+    public void ALineThatReadsTheSameButIsSungElsewhereIsNotTheirs()
+    {
+        // The same words, ten seconds on: another line, and the translation is not carried to it.
+        const string yrc = "[10000,2000](10000,2000,0)Hello\n[30000,2000](30000,2000,0)World";
+        var l = Netease(yrc, "[00:10.00]Hello\n[00:20.00]World", "[00:10.00]你好\n[00:20.00]世界");
+        Assert.Equal(["你好", null], l.Lines.Select(x => x.Translation));
+    }
 }

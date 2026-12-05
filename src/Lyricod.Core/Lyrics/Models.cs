@@ -43,7 +43,7 @@ public sealed record LyricLine
     public bool IsCredit { get; init; }
     /// <summary>The lines this one was joined from (<c>LyricParser.FollowLines</c>), as the source had them; null for a line as the source had it.</summary>
     internal IReadOnlyList<LyricLine>? Parts { get; init; }
-    /// <summary>For a line that is several lines of its translation's lyrics: where those after the first start. Each one's translation is this line's.</summary>
+    /// <summary>For a line found by its text among its translation's lyrics (<c>LyricParser.FollowLines</c>): where each line of theirs it is starts. Their translations are this line's, and no other is.</summary>
     internal IReadOnlyList<double>? Theirs { get; init; }
 }
 

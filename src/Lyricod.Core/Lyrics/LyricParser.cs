@@ -230,22 +230,29 @@ public static partial class LyricParser
     /// Word-timed lines set in the lines their translation was written for (<paramref name="lrc"/>, the same song
     /// line by line), where the two divide a line differently. Lines that together are one of its lines become one
     /// line, so the translation stands under all it translates; a line that is several of its lines is marked to
-    /// take each one's translation. Only where the texts are the same, spaces and punctuation aside: other lines stay.
+    /// take each one's translation. A line that reads as one of its lines is marked with that one's start, though
+    /// the two time it differently or a credit starts nearer. Only where the texts are the same, spaces and
+    /// punctuation aside: other lines stay, and go by time.
     /// </summary>
     internal static List<LyricLine> FollowLines(List<LyricLine> lines, string lrc)
     {
         var theirs = ParseLrcEntries(lrc).Select(e => (e.Time, Letters: Letters(EnhancedTag().Replace(e.Text, "")))).Where(e => e.Letters.Length > 0).ToList();
         var letters = lines.Select(l => l.IsCredit ? "" : Letters(l.Text)).ToList();
-        // For each line: how many lines from it on become one, and where the lines of theirs it is, after the first, start.
+        // For each line: how many lines from it on become one, and where the lines of theirs it is start.
         var count = new int[lines.Count];
         var starts = new List<double>?[lines.Count];
+        // A line and the first line of theirs that starts with it and reads the same are each other's.
+        var same = new double?[lines.Count];
+        var placed = new bool[theirs.Count];
+        for (int i = 0; i < theirs.Count; i++)
+            if (NearestStart(lines, theirs[i].Time) is int j && letters[j] == theirs[i].Letters && same[j] == null) (same[j], placed[i]) = (theirs[i].Time, true);
         // A line and a line of theirs that start together and read alike are each other's: neither is part of the line before
         // (a short line sung again, written once by one of the two).
-        bool Own(int line, int their) => line < lines.Count && their < theirs.Count && NearestStart(lines, theirs[their].Time, theirs: false) is (int at, _) && at == line && letters[line].Length > 0
+        bool Own(int line, int their) => line < lines.Count && their < theirs.Count && NearestStart(lines, theirs[their].Time) is int at && at == line && letters[line].Length > 0
             && (letters[line].StartsWith(theirs[their].Letters, StringComparison.Ordinal) || theirs[their].Letters.StartsWith(letters[line], StringComparison.Ordinal));
         for (int i = 0; i < theirs.Count; i++)
         {
-            if (NearestStart(lines, theirs[i].Time, theirs: false) is not (int j, _) || count[j] != 0 || starts[j] != null || letters[j].Length == 0 || letters[j] == theirs[i].Letters) continue;
+            if (NearestStart(lines, theirs[i].Time) is not int j || count[j] != 0 || starts[j] != null || letters[j].Length == 0 || letters[j] == theirs[i].Letters) continue;
             string want = theirs[i].Letters, have = letters[j];
             if (want.StartsWith(have, StringComparison.Ordinal))
             {
@@ -256,6 +263,7 @@ public static partial class LyricParser
                     have += letters[++k];
                 if (have != want) continue;
                 count[j] = k - j + 1;
+                placed[i] = true;
                 for (int q = j + 1; q <= k; q++) count[q] = -1;
             }
             else if (have.StartsWith(want, StringComparison.Ordinal))
@@ -265,10 +273,25 @@ public static partial class LyricParser
                 while (want.Length < have.Length && m + 1 < theirs.Count && have.AsSpan(want.Length).StartsWith(theirs[m + 1].Letters, StringComparison.Ordinal) && !Own(j + 1, m + 1))
                     want += theirs[++m].Letters;
                 if (want != have) continue;
-                starts[j] = [.. theirs[(i + 1)..(m + 1)].Select(t => t.Time)];
+                starts[j] = [.. theirs[i..(m + 1)].Select(t => t.Time)];
+                for (int q = i; q <= m; q++) placed[q] = true;
                 i = m;
             }
         }
+        // A line of theirs left over is the line that reads the same and is sung, or about to be, as it starts: the
+        // two time the line differently, or a credit starts nearer.
+        for (int i = 0; i < theirs.Count; i++)
+        {
+            if (placed[i]) continue;
+            int best = -1;
+            for (int j = 0; j < lines.Count; j++)
+                if (count[j] == 0 && starts[j] == null && same[j] == null && letters[j] == theirs[i].Letters
+                    && theirs[i].Time > lines[j].Start - 1 && theirs[i].Time < lines[j].End
+                    && (best < 0 || Math.Abs(lines[j].Start - theirs[i].Time) < Math.Abs(lines[best].Start - theirs[i].Time))) best = j;
+            if (best >= 0) starts[best] = [theirs[i].Time];
+        }
+        for (int j = 0; j < lines.Count; j++)
+            if (count[j] == 0 && starts[j] == null && same[j] is double t) starts[j] = [t];
         var result = new List<LyricLine>(lines.Count);
         for (int j = 0; j < lines.Count; j++)
         {
@@ -372,35 +395,46 @@ public static partial class LyricParser
     }
 
 
-    /// <summary>
-    /// The line that starts nearest <paramref name="t"/>, within a second, and with <paramref name="theirs"/>,
-    /// the line that is several of its translation's lines (<see cref="FollowLines"/>) when one of them starts at
-    /// <paramref name="t"/>: the second number says which.
-    /// </summary>
-    static (int Line, int Start)? NearestStart(IReadOnlyList<LyricLine> lines, double t, bool theirs)
+    /// <summary>The line that starts nearest <paramref name="t"/>, within a second.</summary>
+    static int? NearestStart(IReadOnlyList<LyricLine> lines, double t)
     {
-        (int Line, int Start)? best = null;
+        int? best = null;
         double gap = 1.0;
         for (int i = 0; i < lines.Count; i++)
-        {
-            if (Math.Abs(lines[i].Start - t) < gap) (best, gap) = ((i, 0), Math.Abs(lines[i].Start - t));
-            // Their own times, as their translation has them: a time merely near is another line's.
-            if (theirs && lines[i].Theirs is { } starts)
-                for (int s = 0; s < starts.Count; s++)
-                    if (Math.Abs(starts[s] - t) < 0.01) return (i, s + 1);
-        }
+            if (Math.Abs(lines[i].Start - t) < gap) (best, gap) = (i, Math.Abs(lines[i].Start - t));
         return best;
     }
 
     /// <summary>
-    /// What was found for each line, in the order of its starts. One entry for a start: the first stays, as on a
-    /// line that has its own already.
+    /// The line that is, by its text, the line of its translation's lyrics starting at <paramref name="t"/>
+    /// (<see cref="FollowLines"/>): the second number says which of the lines of theirs it is.
+    /// </summary>
+    static (int Line, int Start)? TheirLine(IReadOnlyList<LyricLine> lines, double t)
+    {
+        for (int i = 0; i < lines.Count; i++)
+            if (lines[i].Theirs is { } starts)
+                for (int s = 0; s < starts.Count; s++)
+                    if (Math.Abs(starts[s] - t) < 0.01) return (i, s);
+        return null;
+    }
+
+    /// <summary>
+    /// What was found for each line, in the order of its starts. With <paramref name="theirs"/>, a line known by its
+    /// text takes what was written for it and nothing else: one merely near in time is another line's. The rest go
+    /// to the line that starts nearest. One entry for a start: the first stays, as on a line that has its own already.
     /// </summary>
     static IEnumerable<(int Line, List<T> Found)> ByLine<T>(IReadOnlyList<LyricLine> lines, IEnumerable<(double Time, T Entry)> entries, bool theirs, Func<LyricLine, bool> has)
     {
         var found = new SortedDictionary<(int Line, int Start), T>();
+        var rest = new List<(double Time, T Entry)>();
         foreach (var (t, entry) in entries)
-            if (NearestStart(lines, t, theirs) is { } at && !has(lines[at.Line])) found.TryAdd(at, entry);
+        {
+            if (!theirs || TheirLine(lines, t) is not { } at) rest.Add((t, entry));
+            else if (!has(lines[at.Line])) found.TryAdd(at, entry);
+        }
+        var known = found.Keys.Select(k => k.Line).ToHashSet();
+        foreach (var (t, entry) in rest)
+            if (NearestStart(lines, t) is int at && !known.Contains(at) && !has(lines[at])) found.TryAdd((at, 0), entry);
         return found.GroupBy(f => f.Key.Line).Select(g => (g.Key, g.Select(f => f.Value).ToList()));
     }
 
