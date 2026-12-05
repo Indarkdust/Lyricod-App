@@ -118,7 +118,7 @@ public sealed partial class LyricsWindow
         _seekTimer.Stop();
     }
 
-    /// <summary>The pointer moved or a key was pressed: the controls show, and fade again once it rests (see UpdateControls).</summary>
+    /// <summary>The pointer moved or pressed, or a key was pressed: the controls show, and fade again once it rests (see UpdateControls).</summary>
     void Wake()
     {
         _idle.Stop();

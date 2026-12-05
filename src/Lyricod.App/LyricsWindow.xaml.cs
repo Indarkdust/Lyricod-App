@@ -161,8 +161,10 @@ public sealed partial class LyricsWindow : Window
         _idle.IsRepeating = false;
         _idle.Interval = TimeSpan.FromSeconds(3);
         _idle.Tick += (_, _) => { try { _pointerIdle = true; UpdateControls(); } catch (Exception e) { Log.Write(e); } };
-        // A line scrolling under a resting pointer raises the event too (IsGenerated): the pointer has not moved.
-        Root.PointerMoved += (_, e) => { if (!e.IsGenerated) Wake(); };
+        // A line scrolling under a resting pointer raises a move too (IsGenerated): the pointer has not moved.
+        // A move or a press some control took counts as well: a drag along the progress bar, a click on a button, a tap.
+        Root.AddHandler(UIElement.PointerMovedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, e) => { if (!e.IsGenerated) Wake(); }), true);
+        Root.AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) => Wake()), true);
         // Opened and left alone, the controls fade as after any rest.
         _idle.Start();
         foreach (var element in new UIElement[] { TopButtons, BigProgressHost, BigTransportHost })
