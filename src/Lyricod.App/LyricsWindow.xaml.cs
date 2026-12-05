@@ -158,6 +158,8 @@ public sealed partial class LyricsWindow : Window
         _idle.Tick += (_, _) => { try { _pointerIdle = true; UpdateControls(); } catch (Exception e) { Log.Write(e); } };
         // A line scrolling under a resting pointer raises the event too (IsGenerated): the pointer has not moved.
         Root.PointerMoved += (_, e) => { if (!e.IsGenerated) Wake(); };
+        // Opened and left alone, the controls fade as after any rest.
+        _idle.Start();
         foreach (var element in new UIElement[] { TopButtons, BigProgressHost, BigTransportHost })
             element.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromSeconds(0.4) };
         Root.KeyDown += OnKeyDown;
