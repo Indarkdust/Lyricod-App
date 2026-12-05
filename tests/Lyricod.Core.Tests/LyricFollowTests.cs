@@ -54,6 +54,16 @@ public class LyricFollowTests
         Assert.Equal(["あい", "う"], l.Lines.Select(x => x.Text));
     }
 
+    [Fact]
+    public void AShortLineSungAgainStaysItsOwnLine()
+    {
+        // One platform writes the word once where the other writes it twice: the line after reads like the rest of this one, and is its own.
+        var twice = Merged("[60000,1500]Baby (60000,700)baby(60700,700)\n[62200,1500]Baby (62200,700)baby(62900,700)", "[01:00.00]Baby\n[01:01.95]Baby", "[01:00.00]宝贝\n[01:01.95]宝贝啊");
+        Assert.Equal(["宝贝", "宝贝啊"], twice.Lines.Select(x => x.Translation));
+        var once = Merged("[60000,1000]Oh(60000,1000)\n[75000,1000]Oh(75000,1000)", "[01:00.00]Oh oh\n[01:15.00]Oh", "[01:00.00]哦\n[01:15.00]哦啊");
+        Assert.Equal([("Oh", "哦"), ("Oh", "哦啊")], once.Lines.Select(x => (x.Text, x.Translation)));
+    }
+
     [Theory]
     [InlineData("", "你永远不会知道 知道")]
     [InlineData("噢", "你永远不会知道 知道 噢")]
@@ -136,8 +146,11 @@ public class LyricFollowTests
         var line = Assert.Single(l.Lines);
         Assert.Equal(("夢に 咲く", "在梦里绽放", "yu me ni sa ku"), (line.Text, line.Translation, line.Pronunciation?.Text));
         // Without a translation there is nothing to follow them for.
-        var plain = new RawLyrics { Source = "NetEase", Yrc = "[1000,2000](1000,500,0)夢(1500,500,0)に\n[5000,2000](5000,500,0)咲(5500,500,0)く", Lrc = "[00:01.00]夢に咲く" }.Parse()!;
-        Assert.Equal(2, plain.Lines.Count);
+        foreach (var none in new[] { null, "" })
+        {
+            var plain = new RawLyrics { Source = "NetEase", Yrc = "[1000,2000](1000,500,0)夢(1500,500,0)に\n[5000,2000](5000,500,0)咲(5500,500,0)く", Lrc = "[00:01.00]夢に咲く", Translation = none }.Parse()!;
+            Assert.Equal(2, plain.Lines.Count);
+        }
     }
 
     [Fact]

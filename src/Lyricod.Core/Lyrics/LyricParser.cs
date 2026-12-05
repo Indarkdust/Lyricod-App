@@ -220,7 +220,7 @@ public static partial class LyricParser
     {
         if (lines.Count == 0) return null;
         var sorted = lines.OrderBy(l => l.Start).ToList();
-        if (translation != null && !string.IsNullOrEmpty(follow)) sorted = FollowLines(sorted, follow);
+        if (!string.IsNullOrEmpty(translation) && !string.IsNullOrEmpty(follow)) sorted = FollowLines(sorted, follow);
         var lyrics = new Lyrics([.. sorted.Select((l, i) => l with { Id = i })], source);
         if (translation != null) AttachTranslation(translation, lyrics);
         return lyrics;
@@ -239,6 +239,10 @@ public static partial class LyricParser
         // For each line: how many lines from it on become one, and where the lines of theirs it is, after the first, start.
         var count = new int[lines.Count];
         var starts = new List<double>?[lines.Count];
+        // A line and a line of theirs that start together and read alike are each other's: neither is part of the line before
+        // (a short line sung again, written once by one of the two).
+        bool Own(int line, int their) => line < lines.Count && their < theirs.Count && NearestStart(lines, theirs[their].Time, theirs: false) is (int at, _) && at == line
+            && (letters[line].StartsWith(theirs[their].Letters, StringComparison.Ordinal) || theirs[their].Letters.StartsWith(letters[line], StringComparison.Ordinal));
         for (int i = 0; i < theirs.Count; i++)
         {
             if (NearestStart(lines, theirs[i].Time, theirs: false) is not (int j, _) || count[j] != 0 || starts[j] != null || letters[j].Length == 0 || letters[j] == theirs[i].Letters) continue;
@@ -248,7 +252,7 @@ public static partial class LyricParser
                 // Their line goes on past this one: with the lines after it, if they make it up exactly.
                 int k = j;
                 while (have.Length < want.Length && k + 1 < lines.Count && count[k + 1] == 0 && letters[k + 1].Length > 0
-                    && Follows(lines[k], lines[k + 1]) && want.AsSpan(have.Length).StartsWith(letters[k + 1], StringComparison.Ordinal))
+                    && Follows(lines[k], lines[k + 1]) && want.AsSpan(have.Length).StartsWith(letters[k + 1], StringComparison.Ordinal) && !Own(k + 1, i + 1))
                     have += letters[++k];
                 if (have != want) continue;
                 count[j] = k - j + 1;
@@ -258,7 +262,7 @@ public static partial class LyricParser
             {
                 // This line goes on past theirs: it is their next lines too, if they make it up exactly.
                 int m = i;
-                while (want.Length < have.Length && m + 1 < theirs.Count && have.AsSpan(want.Length).StartsWith(theirs[m + 1].Letters, StringComparison.Ordinal))
+                while (want.Length < have.Length && m + 1 < theirs.Count && have.AsSpan(want.Length).StartsWith(theirs[m + 1].Letters, StringComparison.Ordinal) && !Own(j + 1, m + 1))
                     want += theirs[++m].Letters;
                 if (want != have) continue;
                 starts[j] = [.. theirs[(i + 1)..(m + 1)].Select(t => t.Time)];
