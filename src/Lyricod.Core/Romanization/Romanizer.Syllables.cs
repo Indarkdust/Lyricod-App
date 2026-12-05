@@ -14,9 +14,9 @@ public sealed partial class Romanizer
     enum Said { Kana, Open, Latin }
 
     /// <summary>Characters <c>From</c> up to <c>To</c> of a line and how they're said: a kana with its
-    /// small kana and long mark is spelled one of <c>Spelled</c>; a Latin word is itself; <c>Open</c>
-    /// (kanji, digits) is one syllable or more, whatever they are. <c>Aside</c>: which pair of
-    /// brackets it's in (0: none).</summary>
+    /// small kana and long mark is spelled one of <c>Spelled</c> (a space where it's written as two
+    /// syllables); a Latin word is itself; <c>Open</c> (kanji, digits) is one syllable or more,
+    /// whatever they are. <c>Aside</c>: which pair of brackets it's in (0: none).</summary>
     record struct Stretch(int From, int To, Said Said, string[]? Spelled = null, int Aside = 0);
 
     /// <summary><paramref name="romaji"/> as timed syllables whose texts make up the text; null when they aren't the line's, or the line isn't timed by word.</summary>
@@ -24,9 +24,10 @@ public sealed partial class Romanizer
     {
         if (SungClock.For(line) is not { } clock) return null;
         var starts = SyllableStarts(romaji);
-        var stretches = Stretches(line.Text);
+        List<string> syllables = [.. starts.Select(s => Letters(romaji, s))];
+        var stretches = Stretches(line.Text, syllables);
         if (starts.Count == 0 || stretches.Count == 0) return null;
-        if (Place(stretches, [.. starts.Select(s => Letters(romaji, s))]) is not { } places) return null;
+        if (Place(stretches, syllables) is not { } places) return null;
         var words = new List<LyricWord>(starts.Count);
         double last = double.NegativeInfinity;
         for (int k = 0; k < starts.Count; k++)
@@ -76,21 +77,35 @@ public sealed partial class Romanizer
     /// <summary>Said somehow: kanji, digits, and any other letter that is neither kana nor Latin.</summary>
     static bool IsOpen(char c) => c != 'ー' && !IsSyllable(c) && !IsLatin(c) && (char.IsLetterOrDigit(c) || char.IsSurrogate(c) || c == '〇');
 
-    /// <summary>The line's text as what is said, in order; marks and spaces are in none.</summary>
-    static List<Stretch> Stretches(string text)
+    /// <summary>The line's text as what is said, in order; marks and spaces are in none. A number the
+    /// romaji writes as it is ("100", one of <paramref name="syllables"/>) is a word like a Latin one;
+    /// read out, it's like kanji.</summary>
+    static List<Stretch> Stretches(string text, List<string> syllables)
     {
         var list = new List<Stretch>();
         int n = text.Length, depth = 0, asides = 0;
+        // Where the number at a place ends when the romaji has it; the place itself otherwise.
+        int Written(int at)
+        {
+            int end = at;
+            while (end < n && char.IsAsciiDigit(text[end])) end++;
+            return end > at && syllables.Contains(text[at..end]) ? end : at;
+        }
         for (int i = 0; i < n;)
         {
             int from = i, aside = depth > 0 ? asides : 0;
             // A small っ goes with what it doubles.
             while (i < n && IsSokuon(text[i])) i++;
-            if (i < n && IsOpen(text[i]))
+            if (i < n && Written(i) is var number && number > i)
             {
-                // Kanji with a small っ among them are one run: nothing says where one's reading ends.
-                while (i < n && (IsOpen(text[i]) || IsSokuon(text[i]) && Ahead(text, i))) i++;
+                list.Add(new Stretch(from, number, Said.Latin, [text[i..number]], aside));
+                i = number;
+            }
+            else if (i < n && IsOpen(text[i]))
+            {
+                while (i < n && IsOpen(text[i]) && Written(i) == i) i++;
                 while (i < n && text[i] == 'ー') i++;
+                // Kanji with a small っ between them are one run: nothing says where one's reading ends.
                 if (list.Count > 0 && list[^1] is { Said: Said.Open } before && before.To == from) list[^1] = before with { To = i };
                 else list.Add(new Stretch(from, i, Said.Open, Aside: aside));
             }
@@ -106,8 +121,8 @@ public sealed partial class Romanizer
             }
             else if (IsLatin(text[i]))
             {
-                while (i < n && (IsLatin(text[i]) || text[i] is '\'' or '’')) i++;
-                list.Add(new Stretch(from, i, Said.Latin, [string.Concat(text[from..i].Where(char.IsLetter)).ToLowerInvariant()], aside));
+                while (i < n && IsLatin(text[i])) i++;
+                list.Add(new Stretch(from, i, Said.Latin, [text[from..i].ToLowerInvariant()], aside));
             }
             else
             {
@@ -119,22 +134,15 @@ public sealed partial class Romanizer
         return list;
     }
 
-    /// <summary>Whether the small っ at <paramref name="i"/> has a kanji after it.</summary>
-    static bool Ahead(string text, int i)
-    {
-        while (i < text.Length && IsSokuon(text[i])) i++;
-        return i < text.Length && IsOpen(text[i]);
-    }
-
-    /// <summary>How a kana syllable may be written, in letters: は, へ and を as said or as spelled, and a small
-    /// kana with the kana before it ("we", "gyu") or as a syllable of its own ("u e", "gi yu").</summary>
+    /// <summary>How a kana syllable may be written: は, へ and を as said or as spelled, and a small kana
+    /// with the kana before it ("we", "gyu") or as a syllable of its own ("u e", "gi yu").</summary>
     static string[] Spellings(string kana)
     {
         string plain = KanaRomaji.Convert(kana);
         int small = 1;
         while (small < kana.Length && !IsSmallKana(kana[small])) small++;
         if (small < kana.Length)
-            return [plain, KanaRomaji.Convert(kana[..small]) + KanaRomaji.Convert((char)(kana[small] + 1) + kana[(small + 1)..])];
+            return [plain, KanaRomaji.Convert(kana[..small]) + " " + KanaRomaji.Convert((char)(kana[small] + 1) + kana[(small + 1)..])];
         return kana switch
         {
             "は" => [plain, "wa"],
@@ -146,12 +154,12 @@ public sealed partial class Romanizer
 
     /// <summary>
     /// Which characters of the line each syllable reads: from and up to, in characters, partway through
-    /// one where several syllables share it. The syllables' letters are followed through the line's
-    /// stretches, so a syllable written with the one before ("n'a") or in two ("u e") is still found,
-    /// and what's in brackets may be left out (a backing voice, a kanji's reading after it). Stretches
-    /// with nothing sure between them (kanji either side of a kana that could be part of either's
-    /// reading) share their syllables evenly, as the kanji of one stretch do. Null when the syllables
-    /// aren't the line's.
+    /// one where several syllables share it. Each stretch takes whole syllables: a kana or a Latin word
+    /// its spelling, kanji one or more. A Latin word with no space after it may be written onto the
+    /// next syllable ("BANku"). What's in brackets may be left out (a backing voice, a kanji's reading
+    /// after it). Where more than one way fits (君を想う, "ki mi wo o mo u": the を could be either
+    /// "wo" or "o"), the one that keeps kanji nearest two syllables each is taken: most readings are
+    /// that long. Null when the syllables aren't the line's.
     /// </summary>
     static (double From, double To)[]? Place(List<Stretch> stretches, List<string> syllables)
     {
@@ -169,86 +177,97 @@ public sealed partial class Romanizer
         // For the first stretch in a pair of brackets, the first one after them.
         var past = new int[n];
         for (int i = n - 1; i >= 0; i--)
-            if (stretches[i].Aside > 0) past[i] = i + 1 < n && stretches[i + 1].Aside == stretches[i].Aside ? past[i + 1] : i + 1;
-        for (int i = n - 1; i > 0; i--)
-            if (stretches[i].Aside == stretches[i - 1].Aside) past[i] = 0;
+            if (stretches[i].Aside > 0 && (i == 0 || stretches[i - 1].Aside != stretches[i].Aside))
+                for (past[i] = i + 1; past[i] < n && stretches[past[i]].Aside == stretches[i].Aside;) past[i]++;
 
-        // Where stretch i may end in the letters when it starts at letter p: after its spelling, or after
-        // whole syllables. A syllable written onto a Latin word before it ("BANku") is whole from there.
+        // A Latin word with the next stretch straight after it: the romaji may write the two as one syllable.
+        bool Glued(int i) => i >= 0 && i + 1 < n && stretches[i].Said == Said.Latin && stretches[i + 1].Said != Said.Latin && stretches[i].To == stretches[i + 1].From;
+
+        // Where stretch i may end in the letters when it starts at letter p.
         IEnumerable<int> Ends(int i, int p)
         {
+            if (p >= length || first[of[p]] != p && !Glued(i - 1)) yield break;
             var s = stretches[i];
-            if (s.Said != Said.Open)
+            int k = of[p], end = first[k + 1];
+            if (s.Said == Said.Open)
             {
-                foreach (var spelled in s.Spelled!)
-                    if (string.CompareOrdinal(said, p, spelled, 0, spelled.Length) == 0 && p + spelled.Length <= length) yield return p + spelled.Length;
+                // No kanji is read "wo": that's を.
+                for (int to = k + 1; to <= m && syllables[to - 1] != "wo"; to++) yield return first[to];
+                yield break;
             }
-            else if (p < length && (first[of[p]] == p || i > 0 && stretches[i - 1].Said == Said.Latin))
-                for (int k = of[p] + 1; k <= m; k++) yield return first[k];
+            foreach (var spelled in s.Spelled!)
+            {
+                if (s.Said == Said.Latin)
+                {
+                    int q = p + spelled.Length;
+                    if (string.CompareOrdinal(said, p, spelled, 0, spelled.Length) == 0 && (q == end || q < end && Glued(i))) yield return q;
+                    continue;
+                }
+                // Each part of the spelling ends a syllable.
+                int at = p, syllable = k;
+                bool fits = true;
+                foreach (var part in spelled.Split(' '))
+                {
+                    fits = syllable < m && at + part.Length == first[syllable + 1] && string.CompareOrdinal(said, at, part, 0, part.Length) == 0;
+                    if (!fits) break;
+                    at = first[++syllable];
+                }
+                if (fits) yield return at;
+            }
         }
 
-        // reached[i, p]: the stretches before i can be the first p letters; fits: and the rest can be the rest.
-        var reached = new bool[n + 1, length + 1];
-        var fits = new bool[n + 1, length + 1];
-        reached[0, 0] = true;
-        for (int i = 0; i < n; i++)
-            for (int p = 0; p <= length; p++)
-            {
-                if (!reached[i, p]) continue;
-                if (past[i] > 0) reached[past[i], p] = true;
-                foreach (int q in Ends(i, p)) reached[i + 1, q] = true;
-            }
-        if (!reached[n, length]) return null;
-        fits[n, length] = true;
+        // How unlikely it is that stretch i is the letters from p up to q: kanji far from two syllables
+        // each, a longer run less so for the same distance.
+        double Odd(int i, int p, int q)
+        {
+            var s = stretches[i];
+            if (s.Said != Said.Open) return 0;
+            double off = (q == length ? m : of[q]) - of[p] - 2.0 * (s.To - s.From);
+            return off * off / (s.To - s.From);
+        }
+
+        // The least unlikely way for the stretches from i on to be the letters from p on; infinity when there is none.
+        var least = new double[n + 1, length + 1];
+        for (int p = 0; p < length; p++) least[n, p] = double.PositiveInfinity;
         for (int i = n - 1; i >= 0; i--)
             for (int p = 0; p <= length; p++)
-                fits[i, p] = reached[i, p] && (past[i] > 0 && fits[past[i], p] || Ends(i, p).Any(q => fits[i + 1, q]));
-
-        // Where stretch i starts in the letters, when every way to fit them agrees; -1 otherwise.
-        var sure = new int[n + 1];
-        for (int i = 0; i <= n; i++)
-        {
-            sure[i] = -1;
-            for (int p = 0, found = 0; p <= length; p++)
-                if (fits[i, p]) sure[i] = found++ == 0 ? p : -1;
-        }
+            {
+                least[i, p] = past[i] > 0 ? least[past[i], p] : double.PositiveInfinity;
+                foreach (int q in Ends(i, p)) least[i, p] = Math.Min(least[i, p], Odd(i, p, q) + least[i + 1, q]);
+            }
+        if (double.IsInfinity(least[0, 0])) return null;
 
         var places = new (double From, double To)[m];
-        for (int a = 0, b; a < n; a = b)
+        for (int i = 0, p = 0; i < n;)
         {
-            b = a + 1;
-            while (sure[b] < 0) b++;
-            // The letters between two sure places share the characters said there, each syllable as much as any other.
-            int chars = 0;
-            for (int i = a; i < b; i++) chars += stretches[i].To - stretches[i].From;
+            // Of ways as likely as each other, the one where the earlier kanji take the more: measured
+            // against QQ Music's own times, that's the right one a little more often.
+            int to = -1;
+            foreach (int q in Ends(i, p))
+                if (Odd(i, p, q) + least[i + 1, q] == least[i, p]) to = q;
+            // None: the brackets it starts are left out.
+            if (to < 0) { i = past[i]; continue; }
+            // The stretch's syllables share its characters, each as much as any other.
+            var s = stretches[i];
             double total = 0, done = 0;
-            for (int p = sure[a]; p < sure[b]; p++) total += 1.0 / syllables[of[p]].Length;
-            for (int p = sure[a]; p < sure[b]; p++)
+            for (int at = p; at < to; at++) total += 1.0 / syllables[of[at]].Length;
+            for (int at = p; at < to; at++)
             {
-                int k = of[p];
-                if (p == first[k]) places[k].From = Within(stretches, a, b, done / total * chars, starting: true);
+                int k = of[at];
+                if (at == first[k]) places[k].From = Within(s, done / total);
                 done += 1.0 / syllables[k].Length;
-                places[k].To = Within(stretches, a, b, done / total * chars, starting: false);
+                places[k].To = Within(s, done / total);
             }
+            (i, p) = (i + 1, to);
         }
         return places;
     }
 
-    /// <summary>
-    /// The place <paramref name="x"/> characters into stretches <paramref name="a"/> up to <paramref name="b"/>,
-    /// not counting what lies between them. Where one ends, a syllable ends there and the next starts with
-    /// the next stretch.
-    /// </summary>
-    static double Within(List<Stretch> stretches, int a, int b, double x, bool starting)
+    /// <summary>The place <paramref name="share"/> (0 to 1) of the way through a stretch.</summary>
+    static double Within(Stretch s, double share)
     {
+        double x = share * (s.To - s.From);
         // Exactly between two characters, whatever the sums left over.
-        if (Math.Abs(x - Math.Round(x)) < 1e-6) x = Math.Round(x);
-        for (int i = a; i < b; i++)
-        {
-            int length = stretches[i].To - stretches[i].From;
-            if (x < length || x == length && (!starting || i == b - 1)) return stretches[i].From + x;
-            x -= length;
-        }
-        return stretches[b - 1].To;
+        return s.From + (Math.Abs(x - Math.Round(x)) < 1e-6 ? Math.Round(x) : x);
     }
 }

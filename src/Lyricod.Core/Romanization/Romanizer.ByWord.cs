@@ -27,12 +27,12 @@ public sealed partial class Romanizer
         bool same = starts.Count == ours.Words.Count && WordStarts(ours.Text).SequenceEqual(ours.Words.Select(w => w.At));
         return new Pronunciation(grouped, LyricLanguage.Japanese, PronunciationOrigin.SourceByWord)
         {
-            Words = (same ? Sung(grouped, starts, ours.Words, line) : null) ?? Respaced(grouped, starts, SungBySyllable(given.Text, line)),
+            Words = (same ? Sung(grouped, starts, ours.Words, line) : null) ?? Respaced(grouped, starts, given.Words ?? SungBySyllable(given.Text, line)),
         };
     }
 
     /// <summary>Timed syllables as the words of <paramref name="grouped"/>, the same text spaced another way: a word is sung from its first syllable to its last.</summary>
-    static List<LyricWord>? Respaced(string grouped, List<int> starts, List<LyricWord>? syllables)
+    static List<LyricWord>? Respaced(string grouped, List<int> starts, IReadOnlyList<LyricWord>? syllables)
     {
         if (syllables == null || starts.Count == 0) return null;
         // The syllable each character that isn't a space is in.

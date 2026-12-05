@@ -31,8 +31,13 @@ public class RomajiSyllableTests
         Assert.Equal("to:1-1.5| u:1.5-2| kyo:2-2.5| u:2.5-3| e:3-4", Sung("東京へ", "to u kyo u e"));
 
     [Fact]
-    public void ASmallTsuAndALongMarkGoWithTheirKana() =>
+    public void ASmallTsuAndALongMarkGoWithWhatTheyreSaidWith()
+    {
         Assert.Equal("ma:1-2| tte:2-4| koo:4-6| hii:6-8", Sung("待ってコーヒー", "ma tte koo hii"));
+        // Between kanji and after one, they're part of the run.
+        Assert.Equal("ma:1-2.5| ssu:2.5-4| gu:4-5", Sung("真っ直ぐ", "ma ssu gu"));
+        Assert.Equal("to:1-1.75| u:1.75-2.5| kyo:2.5-3.25| uu!:3.25-4", Sung("東京ー！", "to u kyo uu!"));
+    }
 
     [Fact]
     public void MarksStayWithTheSyllableBeforeThem() =>
@@ -55,8 +60,20 @@ public class RomajiSyllableTests
     {
         Assert.Equal("ta:1-2| da:2-3| space:3-8", Sung("ただspace", "ta da space"));
         Assert.Equal("I:1-2| want:3-7| you:8-11| o:11-11.5| mo:11.5-12| i:12-13", Sung("I want you想い", "I want you o mo i"));
+        Assert.Equal("ma:1-1.5| i:1.5-2| ni:2-2.5| chi:2.5-3| in:4-6| yu:7-7.5| me:7.5-8| no:8-9| na:9-9.5| ka:9.5-10", Sung("毎日 in 夢の中", "ma i ni chi in yu me no na ka"));
+        Assert.Equal("Don':1-4|t:5-6| na:7-8| ku:8-9", Sung("Don't 泣く", "Don't na ku"));
         // Written onto the syllable after it: the two are sung as one.
         Assert.Equal("BANku:1-5| ru:5-6", Sung("BAN狂る", "BANku ru"));
+        // A word the romaji leaves out isn't found in its neighbours' letters.
+        Assert.Null(Sung("毎日 in 夢の中", "ma i ni chi yu me no na ka"));
+    }
+
+    [Fact]
+    public void ANumberIsItselfOrReadOut()
+    {
+        Assert.Equal("ju:1-1.67| n:1.67-2.33| do:2.33-3| 100:3-6| ko:7-7.5| wa:7.5-8| i:8-9", Sung("純度100　怖い", "ju n do 100 ko wa i"));
+        // Read out, it's read with the kanji after it.
+        Assert.Equal("fu:1-1.67| ta:1.67-2.33| ri:2.33-3| de:3-4", Sung("2人で", "fu ta ri de"));
     }
 
     [Fact]
@@ -65,23 +82,35 @@ public class RomajiSyllableTests
         // A backing voice the romaji leaves out, and a kanji's reading written after it.
         Assert.Equal("i:1-2| ka:2-3| na:3-4| i:4-5", Sung("行かない（ずっと）", "i ka na i"));
         Assert.Equal("to:1-2| ki:2-3| wo:7-8", Sung("時代(とき)を", "to ki wo"));
+        Assert.Equal("su:1-1.5| su:1.5-2| me:6-7", Sung("進(すす)め", "su su me"));
         // Written out, it's sung where it is.
         Assert.Equal("i:1-2| ka:2-3| na:3-4| i:4-5| (zu:6-7| tto):7-9", Sung("行かない（ずっと）", "i ka na i (zu tto)"));
+        // A reading that would fit as said too, the kanji before it short: it's the kanji's all the same.
+        Assert.Equal("na:1-1.5| ni:1.5-2| ni:6-7| ka:7-7.5| n:7.5-8| do:8-8.5| u:8.5-9| shi:15-16| te:16-17", Sung("何（なに）に感動（かんどう）して", "na ni ni ka n do u shi te"));
+        Assert.Equal("ta:1-1.5| so:1.5-2| ga:2-2.5| re:2.5-3| ga:3-4| so:4-5| ra:5-6| ni:10-11", Sung("黄昏が空間(そら)に", "ta so ga re ga so ra ni"));
     }
 
     [Fact]
-    public void WhereAKanaCouldBePartOfAKanjisReadingTheyShareEvenly()
+    public void WhereMoreThanOneWayFitsKanjiStayNearTwoSyllablesEach()
     {
-        // 物 "mo no", の, 音 "o to"; or 物 "mo", の, 音 "no o to": five syllables over the three characters.
-        Assert.Equal("mo:1-1.6| no:1.6-2.2| no:2.2-2.8| o:2.8-3.4| to:3.4-4", Sung("物の音", "mo no no o to"));
-        // What's sure either side stays exact.
-        Assert.Equal("ko:1-2| no:2-3| mo:3-3.6| no:3.6-4.2| no:4.2-4.8| o:4.8-5.4| to:5.4-6| ga:6-7", Sung("この物の音が", "ko no mo no no o to ga"));
+        // 物 "mo no", の, 音 "o to", rather than 物 "mo", の, 音 "no o to".
+        Assert.Equal("mo:1-1.5| no:1.5-2| no:2-3| o:3-3.5| to:3.5-4", Sung("物の音", "mo no no o to"));
+        // を is "wo" or "o", は "wa" or "ha": the kanji either side settle which.
+        Assert.Equal("ki:1-1.5| mi:1.5-2| wo:2-3| o:3-3.5| mo:3.5-4| u:4-5", Sung("君を想う", "ki mi wo o mo u"));
+        Assert.Equal("ki:1-1.5| mi:1.5-2| wa:2-3| ha:3-3.5| shi:3.5-4| ru:4-5", Sung("君は走る", "ki mi wa ha shi ru"));
+        // "wo" is を whatever that makes the kanji: 顔 "ka o" and 見合 "mi a", not 顔 "ka" and 見合 "wo mi a".
+        Assert.Equal("ka:1-1.5| o:1.5-2| wo:2-3| mi:3-4| a:4-5| tte:5-7", Sung("顔を見合って", "ka o wo mi a tte"));
+        // A kana is a whole syllable: に isn't the end of one and the start of the next.
+        Assert.Equal("ze:1-1.5| n:1.5-2| i:2-2.5| n:2.5-3| ni:3-4| to:4-4.5| do:4.5-5| ku:5-6", Sung("全員に届く", "ze n i n ni to do ku"));
+        Assert.Null(Sung("全員に届く", "ze n i n to do ku"));
     }
 
     [Fact]
-    public void KanjiEitherSideOfASpaceShareWithoutTheSpace() =>
-        // Seven syllables over four kanji; the space between them is no one's.
-        Assert.Equal("za:1-1.57| n:1.57-2.14| ne:2.14-2.71| n:2.71-4.29| te:4.29-4.86| ma:4.86-5.43| e:5.43-6| ja:6-8", Sung("残念 手前じゃ", "za n ne n te ma e ja"));
+    public void ASyllableStaysOnOneSideOfASpace()
+    {
+        Assert.Equal("za:1-1.5| n:1.5-2| ne:2-2.5| n:2.5-3| te:4-4.67| ma:4.67-5.33| e:5.33-6| ja:6-8", Sung("残念 手前じゃ", "za n ne n te ma e ja"));
+        Assert.Equal("mi:1-1.67| ra:1.67-2.33| i:2.33-3| ko:4-4.5| wa:4.5-5| re:5-6", Sung("未来　壊れ", "mi ra i ko wa re"));
+    }
 
     [Fact]
     public void RomajiThatIsntTheLinesStaysAsItCame()
@@ -114,5 +143,11 @@ public class RomajiSyllableTests
         var p = lyrics.Lines[0].Pronunciation!;
         Assert.Equal("asu kara mukou made", p.Text);
         Assert.Equal([new LyricWord(1, 2, "asu"), new LyricWord(3, 2, " kara"), new LyricWord(5, 3, " mukou"), new LyricWord(8, 2, " made")], p.Words);
+
+        // Romaji that came timed keeps its own times.
+        string[] timed = ["a", " su", " ka", " ra", " mu", " ko", " u", " ma", " de"];
+        lyrics = new Lyrics([RomajiByWordTests.ByCharacter("明日から向こうまで", new("a su ka ra mu ko u ma de") { Words = [.. timed.Select((t, k) => new LyricWord(20 + k, 1, t))] })], "test");
+        new Romanizer(reader) { GroupJapaneseByWord = true }.Fill(lyrics);
+        Assert.Equal([new LyricWord(20, 2, "asu"), new LyricWord(22, 2, " kara"), new LyricWord(24, 3, " mukou"), new LyricWord(27, 2, " made")], lyrics.Lines[0].Pronunciation!.Words);
     }
 }
