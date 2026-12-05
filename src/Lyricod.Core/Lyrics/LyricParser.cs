@@ -241,7 +241,7 @@ public static partial class LyricParser
         var starts = new List<double>?[lines.Count];
         // A line and a line of theirs that start together and read alike are each other's: neither is part of the line before
         // (a short line sung again, written once by one of the two).
-        bool Own(int line, int their) => line < lines.Count && their < theirs.Count && NearestStart(lines, theirs[their].Time, theirs: false) is (int at, _) && at == line
+        bool Own(int line, int their) => line < lines.Count && their < theirs.Count && NearestStart(lines, theirs[their].Time, theirs: false) is (int at, _) && at == line && letters[line].Length > 0
             && (letters[line].StartsWith(theirs[their].Letters, StringComparison.Ordinal) || theirs[their].Letters.StartsWith(letters[line], StringComparison.Ordinal));
         for (int i = 0; i < theirs.Count; i++)
         {

@@ -79,6 +79,16 @@ public class LyricFollowTests
         Assert.Equal(["You never know know ooh", "내 좋은"], l.Lines.Select(x => x.Text));
     }
 
+    [Theory]
+    [InlineData("♪")]
+    [InlineData("Guitar: Bob")]
+    public void ALineWithoutLettersAfterItTakesNoneOfItsTranslations(string after)
+    {
+        var qrc = $"[147000,1890]You (147000,300)never (147300,300)know (147600,300)ooh(148600,290)\n[149200,500]{after}(149200,500)";
+        var l = Merged(qrc, "[02:27.09]You never know\n[02:28.86]ooh", "[02:27.09]你永远不会知道\n[02:28.86]噢");
+        Assert.Equal(["你永远不会知道 噢", null], l.Lines.Select(x => x.Translation));
+    }
+
     const string Dream = """
         [1000,2000]夢(1000,500)に(1500,500)
         [3000,2000]Oh (3000,500)yeah(3500,500)
