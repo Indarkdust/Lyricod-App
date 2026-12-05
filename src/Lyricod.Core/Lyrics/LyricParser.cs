@@ -241,7 +241,7 @@ public static partial class LyricParser
         // For each line: how many lines from it on become one, and where the lines of theirs it is start.
         var count = new int[lines.Count];
         var starts = new List<double>?[lines.Count];
-        // A line and the first line of theirs that starts with it and reads the same are each other's.
+        // A line and the first line of theirs that starts nearest it and reads the same are each other's.
         var same = new double?[lines.Count];
         var placed = new bool[theirs.Count];
         for (int i = 0; i < theirs.Count; i++)
@@ -420,8 +420,9 @@ public static partial class LyricParser
 
     /// <summary>
     /// What was found for each line, in the order of its starts. With <paramref name="theirs"/>, a line known by its
-    /// text takes what was written for it and nothing else: one merely near in time is another line's. The rest go
-    /// to the line that starts nearest. One entry for a start: the first stays, as on a line that has its own already.
+    /// text takes what was written for it before any goes by time: one merely near it finds the place taken. The
+    /// rest go to the line that starts nearest. One entry for a start: the first stays, as on a line that has its
+    /// own already.
     /// </summary>
     static IEnumerable<(int Line, List<T> Found)> ByLine<T>(IReadOnlyList<LyricLine> lines, IEnumerable<(double Time, T Entry)> entries, bool theirs, Func<LyricLine, bool> has)
     {
@@ -432,9 +433,8 @@ public static partial class LyricParser
             if (!theirs || TheirLine(lines, t) is not { } at) rest.Add((t, entry));
             else if (!has(lines[at.Line])) found.TryAdd(at, entry);
         }
-        var known = found.Keys.Select(k => k.Line).ToHashSet();
         foreach (var (t, entry) in rest)
-            if (NearestStart(lines, t) is int at && !known.Contains(at) && !has(lines[at])) found.TryAdd((at, 0), entry);
+            if (NearestStart(lines, t) is int at && !has(lines[at])) found.TryAdd((at, 0), entry);
         return found.GroupBy(f => f.Key.Line).Select(g => (g.Key, g.Select(f => f.Value).ToList()));
     }
 

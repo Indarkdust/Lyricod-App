@@ -225,15 +225,15 @@ public class LyricFollowTests
     {
         // The words' line starts as the line before ends, two seconds before it is sung: past a second from its translation.
         const string yrc = "[13770,1380](13770,700,0)It's (14470,680,0)time\n[15150,4510](15150,2000,0)But (17150,2510,0)I\n[20810,6240](20810,3000,0)消(23810,3240,0)そ";
-        var l = Netease(yrc, "[00:13.689]It's time\n[00:17.097]But I\n[00:20.884]消そ", "[00:13.689]是时候了\n[00:17.097]但我\n[00:20.884]消除", "[00:20.884]ke so");
+        var l = Netease(yrc, "[00:13.689]It's time\n[00:17.097]But I\n[00:20.884]消そ", "[00:13.689]是时候了\n[00:17.097]但我\n[00:20.884]消除", "[00:17.097]ba to ai\n[00:20.884]ke so");
         Assert.Equal(["是时候了", "但我", "消除"], l.Lines.Select(x => x.Translation));
-        Assert.Equal([null, null, "ke so"], l.Lines.Select(x => x.Pronunciation?.Text));
+        Assert.Equal([null, "ba to ai", "ke so"], l.Lines.Select(x => x.Pronunciation?.Text));
     }
 
     [Fact]
     public void LinesTimedALineEarlyTakeTheirOwnTranslations()
     {
-        // Each line of theirs starts nearest the line after the one it is.
+        // Theirs is timed as each line ends: nearest the line after it, or no line.
         const string yrc = "[10000,2800](10000,2800,0)One\n[13000,2800](13000,2800,0)Two\n[16000,2800](16000,2800,0)Three";
         var l = Netease(yrc, "[00:12.60]One\n[00:15.70]Two\n[00:18.60]Three", "[00:12.60]一\n[00:15.70]二\n[00:18.60]三");
         Assert.Equal(["一", "二", "三"], l.Lines.Select(x => x.Translation));
@@ -264,6 +264,15 @@ public class LyricFollowTests
         const string yrc = "[10000,2000](10000,2000,0)Hello\n[20000,2000](20000,2000,0)World";
         var l = Netease(yrc, "[00:10.00]Hello\n[00:20.00]World", "[00:10.30]你好\n[00:20.30]世界");
         Assert.Equal(["你好", "世界"], l.Lines.Select(x => x.Translation));
+    }
+
+    [Fact]
+    public void ALineThatIsSeveralOfTheirsStillTakesOneByTime()
+    {
+        // The first part's translation is timed a little off its lyrics: it goes by time, the second by its text.
+        const string yrc = "[10000,4000](10000,2000,0)Hello (12000,2000,0)world\n[20000,2000](20000,2000,0)Next";
+        var l = Netease(yrc, "[00:10.00]Hello\n[00:12.00]world\n[00:20.00]Next", "[00:10.02]你好\n[00:12.00]世界\n[00:20.00]下一句");
+        Assert.Equal(["你好 世界", "下一句"], l.Lines.Select(x => x.Translation));
     }
 
     [Fact]
