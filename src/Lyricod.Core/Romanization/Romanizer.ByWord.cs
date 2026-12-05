@@ -9,7 +9,7 @@ namespace Lyricod.Core.Romanization;
 /// words Windows' analyser finds ("hikare au no wa naze"), and a kanji's kana ending the analyser
 /// gives apart stays with it ("naku", not "na ku"). Where the source timed its romaji (QQ Music),
 /// each syllable goes with the word being sung when it starts; otherwise the two romaji are lined
-/// up by letters. Off, Romanizer.cs works as before.
+/// up by letters. Off, the source's romaji stays spaced by syllable.
 /// </summary>
 public sealed partial class Romanizer
 {
@@ -27,8 +27,29 @@ public sealed partial class Romanizer
         bool same = starts.Count == ours.Words.Count && WordStarts(ours.Text).SequenceEqual(ours.Words.Select(w => w.At));
         return new Pronunciation(grouped, LyricLanguage.Japanese, PronunciationOrigin.SourceByWord)
         {
-            Words = same ? Sung(grouped, starts, ours.Words, line) : null,
+            Words = (same ? Sung(grouped, starts, ours.Words, line) : null) ?? Respaced(grouped, starts, SungBySyllable(given.Text, line)),
         };
+    }
+
+    /// <summary>Timed syllables as the words of <paramref name="grouped"/>, the same text spaced another way: a word is sung from its first syllable to its last.</summary>
+    static List<LyricWord>? Respaced(string grouped, List<int> starts, List<LyricWord>? syllables)
+    {
+        if (syllables == null || starts.Count == 0) return null;
+        // The syllable each character that isn't a space is in.
+        var of = syllables.SelectMany(s => s.Text.Where(c => !char.IsWhiteSpace(c)).Select(_ => s)).ToList();
+        if (of.Count != grouped.Count(c => !char.IsWhiteSpace(c))) return null;
+        var words = new List<LyricWord>(starts.Count);
+        double last = double.NegativeInfinity;
+        for (int k = 0, at = 0; k < starts.Count; k++)
+        {
+            string piece = grouped[PieceStart(grouped, starts, k)..PieceStart(grouped, starts, k + 1)];
+            int count = piece.Count(c => !char.IsWhiteSpace(c));
+            double start = Math.Max(of[at].Start, last);
+            words.Add(new LyricWord(start, Math.Max(of[at + count - 1].End - start, 0), piece));
+            at += count;
+            last = start;
+        }
+        return words;
     }
 
     /// <summary>How far a syllable may start before the sung word it belongs to: the two timings differ by a millisecond.</summary>

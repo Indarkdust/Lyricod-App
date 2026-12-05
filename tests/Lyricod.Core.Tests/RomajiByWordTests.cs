@@ -167,10 +167,11 @@ public class RomajiByWordTests
         // The comma goes with the word before it, and is lit with it.
         Assert.Equal([new LyricWord(1, 2, "asu"), new LyricWord(3, 2, " kara,"), new LyricWord(6, 3, " mukou"), new LyricWord(9, 2, " made")], p.Words);
 
-        // Off, the source's romaji shows as it came, and plain: it isn't lined up with anything.
+        // Off, the source's romaji shows as it came, sung by syllable (RomajiSyllableTests).
         var plain = Filled(reader, ByCharacter("明日から、向こうまで", new("a su ka ra, mu ko u ma de")), byWord: false);
         Assert.Equal("a su ka ra, mu ko u ma de", plain.Lines[0].Pronunciation!.Text);
-        Assert.Null(plain.Lines[0].Pronunciation!.Words);
+        Assert.Equal(PronunciationOrigin.Source, plain.Lines[0].Pronunciation!.Origin);
+        Assert.Equal(9, plain.Lines[0].Pronunciation!.Words!.Count);
     }
 
     [Fact]

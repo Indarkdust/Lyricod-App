@@ -6,7 +6,8 @@ namespace Lyricod.Core.Romanization;
 /// When a pronunciation is sung, where the source didn't say: from the line's own word timing. Each
 /// word worked out here reads some characters of the line (a pinyin syllable its character, a romaji
 /// word its kanji and kana, a Korean word its Hangul), so it's sung from when the first starts until
-/// the last has been. A source's romaji spaced by those words (romaji by word) is timed the same way.
+/// the last has been. A source's romaji spaced by those words (romaji by word) is timed the same way;
+/// a source's own syllables are found in the line instead (Romanizer.Syllables.cs).
 /// </summary>
 public sealed partial class Romanizer
 {
@@ -25,19 +26,10 @@ public sealed partial class Romanizer
         if (starts.Count == 0 || starts.Count != reads.Count || SungClock.For(line) is not { } clock) return null;
         var words = new List<LyricWord>(starts.Count);
         double last = double.NegativeInfinity;
-        // Where a word's piece of the text begins: at the space before it, as timed romaji has it.
-        int Begin(int k)
-        {
-            if (k == 0) return 0;
-            if (k >= starts.Count) return text.Length;
-            int at = Math.Clamp(starts[k], 0, text.Length);
-            while (at > 0 && char.IsWhiteSpace(text[at - 1])) at--;
-            return at;
-        }
         for (int k = 0; k < starts.Count; k++)
         {
             var (_, from, to) = reads[k];
-            int begin = Begin(k), end = Begin(k + 1);
+            int begin = PieceStart(text, starts, k), end = PieceStart(text, starts, k + 1);
             if (from < 0 || to <= from || to > line.Text.Length || begin >= end) return null;
             // Never before the word before it, whatever the line's timing says.
             double start = Math.Max(clock.StartOf(from), last);
@@ -45,6 +37,16 @@ public sealed partial class Romanizer
             last = start;
         }
         return words;
+    }
+
+    /// <summary>Where word <paramref name="k"/>'s piece of the text begins: at the space before it, as timed romaji has it.</summary>
+    static int PieceStart(string text, List<int> starts, int k)
+    {
+        if (k == 0) return 0;
+        if (k >= starts.Count) return text.Length;
+        int at = Math.Clamp(starts[k], 0, text.Length);
+        while (at > 0 && char.IsWhiteSpace(text[at - 1])) at--;
+        return at;
     }
 
     /// <summary>Where each word of <paramref name="text"/> starts: what spaces set apart, with a letter or digit in it.</summary>
@@ -101,6 +103,20 @@ public sealed partial class Romanizer
                 if (index < to) return word.Start + word.Duration * (index - from) / (to - from);
             }
             return _end;
+        }
+
+        /// <summary><see cref="StartOf"/> for a place that may be partway through a character.</summary>
+        public double Start(double place) => Partway(place) ?? StartOf((int)place);
+
+        /// <summary><see cref="EndOf"/> for a place that may be partway through a character.</summary>
+        public double End(double place) => Partway(place) ?? EndOf((int)place);
+
+        double? Partway(double place)
+        {
+            int c = (int)Math.Floor(place);
+            if (place == c) return null;
+            double from = StartOf(c);
+            return from + (EndOf(c + 1) - from) * (place - c);
         }
 
         /// <summary>When the characters before <paramref name="index"/> have been sung.</summary>

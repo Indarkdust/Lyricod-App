@@ -23,7 +23,8 @@ public sealed partial class Romanizer(IJapaneseReader? japanese = null)
     /// <summary>
     /// Fills in every sung line's pronunciation. A source's own romaji is kept for Japanese (people
     /// typed it, so kanji readings are right); Korean and Chinese are always worked out here, since
-    /// sources spell those inconsistently. See Romanizer.ByWord.cs and Romanizer.Timing.cs.
+    /// sources spell those inconsistently. See Romanizer.ByWord.cs, Romanizer.Timing.cs and, for a
+    /// source's romaji that came without timing, Romanizer.Syllables.cs.
     /// </summary>
     public void Fill(Lyrics lyrics)
     {
@@ -37,7 +38,7 @@ public sealed partial class Romanizer(IJapaneseReader? japanese = null)
                 continue;
             }
             Pronunciation? p = language == LyricLanguage.Japanese && line.Pronunciation is { Text.Length: > 0 } given
-                ? (GroupJapaneseByWord ? ByWord(given, line) : null) ?? given with { Language = language }
+                ? (GroupJapaneseByWord ? ByWord(given, line) : null) ?? given with { Language = language, Words = given.Words ?? SungBySyllable(given.Text, line) }
                 : Read(line.Text, language) is { } read
                     ? new Pronunciation(read.Text, language, PronunciationOrigin.Lyricod) { Words = Sung(read.Text, [.. read.Words.Select(w => w.At)], read.Words, line) }
                     : null;
