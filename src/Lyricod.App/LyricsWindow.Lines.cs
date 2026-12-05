@@ -461,14 +461,15 @@ public sealed partial class LyricsWindow
     }
 
     /// <summary>
-    /// Where the lyrics are the point (wide windows and full screen, while playing), the controls
-    /// fade once the pointer rests, and come back when it moves.
+    /// While playing, the buttons at the top fade once the pointer rests, and come back when it moves. Where
+    /// the lyrics are the point (wide windows and full screen), the playback controls do too.
     /// </summary>
     void UpdateControls()
     {
-        bool hide = _settings.LyricsAutoHide && _wide && _model.IsPlaying && _pointerIdle;
-        TopButtons.Opacity = BigProgressHost.Opacity = BigTransportHost.Opacity = hide ? 0 : 1;
+        bool hide = _settings.LyricsAutoHide && _model.IsPlaying && _pointerIdle;
+        TopButtons.Opacity = hide ? 0 : 1;
+        BigProgressHost.Opacity = BigTransportHost.Opacity = hide && _wide ? 0 : 1;
         // A preview under a pointer that stopped on the bar goes with it.
-        if (hide) _progress.Hover(null);
+        if (hide && _wide) _progress.Hover(null);
     }
 }

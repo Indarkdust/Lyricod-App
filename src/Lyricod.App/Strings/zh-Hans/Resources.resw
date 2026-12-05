@@ -313,7 +313,7 @@
   <data name="TransitionSlide" xml:space="preserve"><value>向上滑动</value></data>
   <data name="TransitionFade" xml:space="preserve"><value>淡入淡出</value></data>
   <data name="AutoHideControls" xml:space="preserve"><value>鼠标静止时隐藏控件</value></data>
-  <data name="AutoHideControlsDetail" xml:space="preserve"><value>仅在宽窗口或全屏播放时生效。</value></data>
+  <data name="AutoHideControlsDetail" xml:space="preserve"><value>播放时生效。窄窗口中只隐藏顶部的按钮。</value></data>
 
   <!-- Choose lyrics -->
   <data name="ChooseLyricsTitle" xml:space="preserve"><value>选择歌词</value></data>

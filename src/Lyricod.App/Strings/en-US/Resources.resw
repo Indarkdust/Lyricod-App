@@ -313,7 +313,7 @@
   <data name="TransitionSlide" xml:space="preserve"><value>Slide up</value></data>
   <data name="TransitionFade" xml:space="preserve"><value>Fade</value></data>
   <data name="AutoHideControls" xml:space="preserve"><value>Hide controls when the pointer rests</value></data>
-  <data name="AutoHideControlsDetail" xml:space="preserve"><value>In wide windows and full screen, while playing.</value></data>
+  <data name="AutoHideControlsDetail" xml:space="preserve"><value>While playing. In a narrow window, only the buttons at the top hide.</value></data>
 
   <!-- Choose lyrics -->
   <data name="ChooseLyricsTitle" xml:space="preserve"><value>Choose lyrics</value></data>

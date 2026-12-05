@@ -273,7 +273,7 @@ public sealed class Settings : INotifyPropertyChanged
     public bool LyricsCentered { get => _lyricsCentered; set => Set(ref _lyricsCentered, value); }
     public bool LyricsBlurDistant { get => _lyricsBlurDistant; set => Set(ref _lyricsBlurDistant, value); }
     public SungEffect LyricsEffect { get => _lyricsEffect; set => Set(ref _lyricsEffect, value); }
-    /// <summary>In wide windows and full screen, controls fade while the pointer rests.</summary>
+    /// <summary>While playing, the lyrics window's top buttons fade while the pointer rests; in wide windows and full screen its playback controls too.</summary>
     public bool LyricsAutoHide { get => _lyricsAutoHide; set => Set(ref _lyricsAutoHide, value); }
     /// <summary>The lyrics window stays above other windows.</summary>
     public bool LyricsOnTop { get => _lyricsOnTop; set => Set(ref _lyricsOnTop, value); }

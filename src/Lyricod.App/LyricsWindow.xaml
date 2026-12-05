@@ -25,10 +25,11 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Title bar: drag area; the buttons sit at its right, left of the caption buttons. -->
+            <!-- Title bar: drag area; the buttons sit at its right, left of the caption buttons and level with them
+                 (their glyphs are centred 15 below the window's top: hence the margin above). -->
             <Grid x:Name="TitleBar" Grid.ColumnSpan="2" Background="Transparent" Margin="0,0,364,0" />
             <StackPanel x:Name="TopButtons" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="4"
-                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,4,148,0">
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-10,148,0">
                 <!-- On: bright; off: dimmed. -->
                 <Button x:Name="TranslationButton" Click="OnTranslation" Padding="8,5" Background="Transparent" BorderThickness="0">
                     <FontIcon Glyph="&#xF2B7;" FontSize="14" />

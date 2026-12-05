@@ -31,6 +31,8 @@ public sealed partial class LyricsWindow
         bool full = AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen;
         FullScreenIcon.Glyph = full ? "\uE73F" : "\uE740"; // Back to window / Full screen
         TitleBar.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
+        // Full screen has no caption buttons to line up with: the buttons sit a little off the screen's edge.
+        TopButtons.Margin = new Thickness(0, full ? 4 : -10, 148, 0);
     }
 
     void OnKeyDown(object sender, KeyRoutedEventArgs e)

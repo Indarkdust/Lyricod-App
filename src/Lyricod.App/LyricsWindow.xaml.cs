@@ -31,7 +31,7 @@ public sealed partial class LyricsWindow : Window
     readonly DispatcherQueueTimer _progressTimer;
     readonly DispatcherQueueTimer _relayout;
     readonly ArtworkDrift _drift;
-    /// <summary>Fires when the pointer has rested a few seconds (controls then fade, when wide).</summary>
+    /// <summary>Fires when the pointer has rested a few seconds (the controls then fade, see UpdateControls).</summary>
     readonly DispatcherQueueTimer _idle;
     bool _pointerIdle, _closed, _minimised;
     readonly List<LineView> _views = [];
@@ -156,7 +156,8 @@ public sealed partial class LyricsWindow : Window
         _idle.IsRepeating = false;
         _idle.Interval = TimeSpan.FromSeconds(3);
         _idle.Tick += (_, _) => { try { _pointerIdle = true; UpdateControls(); } catch (Exception e) { Log.Write(e); } };
-        Root.PointerMoved += (_, _) => Wake();
+        // A line scrolling under a resting pointer raises the event too (IsGenerated): the pointer has not moved.
+        Root.PointerMoved += (_, e) => { if (!e.IsGenerated) Wake(); };
         foreach (var element in new UIElement[] { TopButtons, BigProgressHost, BigTransportHost })
             element.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromSeconds(0.4) };
         Root.KeyDown += OnKeyDown;
