@@ -174,8 +174,9 @@ public sealed partial class LyricsProvider
 
     /// <summary>
     /// <paramref name="words"/> (word-by-word lyrics) with <paramref name="first"/>'s translation in place
-    /// of its own, each translated line going to the nearest line. When most don't land (lines split
-    /// differently), the words' own translation stays, or with none, null: <paramref name="first"/> stays
+    /// of its own, each translated line going to the nearest line, the words set in the first's lines where
+    /// the two divide a line differently (<see cref="LyricParser.FollowLines"/>). When most don't land, the
+    /// words' own translation stays, or with none, null: <paramref name="first"/> stays
     /// as it is. The pronunciation goes with the words, as it reads their text (the first's if they have none).
     /// </summary>
     internal static RawLyrics? WithTranslation(RawLyrics words, RawLyrics first)
@@ -186,6 +187,7 @@ public sealed partial class LyricsProvider
         var merged = words.Copy();
         merged.Translation = first.Translation;
         merged.TranslationRef = first.SongRef;
+        merged.TranslationLrc = first.Lrc;
         merged.Romanization ??= first.Romanization;
         merged.Source = $"{words.Source} + {first.Source}";
         if (Translated(merged.Parse()) * 5 >= wanted * 4) return merged;

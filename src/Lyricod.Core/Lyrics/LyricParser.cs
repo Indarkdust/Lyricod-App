@@ -178,7 +178,7 @@ public static partial class LyricParser
     }
 
     /// <summary>Format: [lineStartMs,lineDurMs](wordStartMs,wordDurMs,0)word(…)word</summary>
-    public static Lyrics? ParseYrc(string yrc, string? translation, string source)
+    public static Lyrics? ParseYrc(string yrc, string? translation, string source, string? follow = null)
     {
         var lines = new List<LyricLine>();
         foreach (var raw in SplitLines(yrc))
@@ -213,16 +213,88 @@ public static partial class LyricParser
             if (joined.Length == 0) continue;
             lines.Add(new LyricLine { Start = start, End = start + dur, Text = joined, Words = validWords ? words : null, IsCredit = IsCreditLine(joined) });
         }
-        return Finish(lines, translation, source);
+        return Finish(lines, translation, source, follow);
     }
 
-    static Lyrics? Finish(List<LyricLine> lines, string? translation, string source)
+    static Lyrics? Finish(List<LyricLine> lines, string? translation, string source, string? follow = null)
     {
         if (lines.Count == 0) return null;
-        var sorted = lines.OrderBy(l => l.Start).Select((l, i) => l with { Id = i }).ToList();
-        var lyrics = new Lyrics(sorted, source);
+        var sorted = lines.OrderBy(l => l.Start).ToList();
+        if (translation != null && !string.IsNullOrEmpty(follow)) sorted = FollowLines(sorted, follow);
+        var lyrics = new Lyrics([.. sorted.Select((l, i) => l with { Id = i })], source);
         if (translation != null) AttachTranslation(translation, lyrics);
         return lyrics;
+    }
+
+    /// <summary>
+    /// Word-timed lines set in the lines their translation was written for (<paramref name="lrc"/>, the same song
+    /// line by line), where the two divide a line differently. Lines that together are one of its lines become one
+    /// line, so the translation stands under all it translates; a line that is several of its lines is marked to
+    /// take each one's translation. Only where the texts are the same, spaces and punctuation aside: other lines stay.
+    /// </summary>
+    internal static List<LyricLine> FollowLines(List<LyricLine> lines, string lrc)
+    {
+        var theirs = ParseLrcEntries(lrc).Select(e => (e.Time, Letters: Letters(EnhancedTag().Replace(e.Text, "")))).Where(e => e.Letters.Length > 0).ToList();
+        var letters = lines.Select(l => l.IsCredit ? "" : Letters(l.Text)).ToList();
+        // For each line: how many lines from it on become one, and where the lines of theirs it is, after the first, start.
+        var count = new int[lines.Count];
+        var starts = new List<double>?[lines.Count];
+        for (int i = 0; i < theirs.Count; i++)
+        {
+            if (NearestStart(lines, theirs[i].Time, theirs: false) is not (int j, _) || count[j] != 0 || starts[j] != null || letters[j].Length == 0 || letters[j] == theirs[i].Letters) continue;
+            string want = theirs[i].Letters, have = letters[j];
+            if (want.StartsWith(have, StringComparison.Ordinal))
+            {
+                // Their line goes on past this one: with the lines after it, if they make it up exactly.
+                int k = j;
+                while (have.Length < want.Length && k + 1 < lines.Count && count[k + 1] == 0 && letters[k + 1].Length > 0
+                    && Follows(lines[k], lines[k + 1]) && want.AsSpan(have.Length).StartsWith(letters[k + 1], StringComparison.Ordinal))
+                    have += letters[++k];
+                if (have != want) continue;
+                count[j] = k - j + 1;
+                for (int q = j + 1; q <= k; q++) count[q] = -1;
+            }
+            else if (have.StartsWith(want, StringComparison.Ordinal))
+            {
+                // This line goes on past theirs: it is their next lines too, if they make it up exactly.
+                int m = i;
+                while (want.Length < have.Length && m + 1 < theirs.Count && have.AsSpan(want.Length).StartsWith(theirs[m + 1].Letters, StringComparison.Ordinal))
+                    want += theirs[++m].Letters;
+                if (want != have) continue;
+                starts[j] = [.. theirs[(i + 1)..(m + 1)].Select(t => t.Time)];
+                i = m;
+            }
+        }
+        var result = new List<LyricLine>(lines.Count);
+        for (int j = 0; j < lines.Count; j++)
+        {
+            if (count[j] < 0) continue;
+            if (count[j] > 1) result.Add(Joined(lines.GetRange(j, count[j])));
+            else result.Add(starts[j] is { } s ? lines[j] with { Theirs = s } : lines[j]);
+        }
+        return result;
+    }
+
+    /// <summary>A text's letters and digits, as one compares two transcriptions of a line.</summary>
+    static string Letters(string text) =>
+        string.Concat(text.Normalize(System.Text.NormalizationForm.FormKC).Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant));
+
+    /// <summary>Whether <paramref name="next"/> is sung after <paramref name="line"/>, not over it: joined, their words stay in order.</summary>
+    static bool Follows(LyricLine line, LyricLine next) => next.Start >= (line.Words is { Count: > 0 } w ? w[^1].Start : line.Start);
+
+    /// <summary>Lines as one, a space between them; word by word when each of them is.</summary>
+    static LyricLine Joined(List<LyricLine> parts)
+    {
+        List<LyricWord>? words = parts.All(p => p.Words is { Count: > 0 }) ? [] : null;
+        if (words != null)
+            foreach (var part in parts)
+            {
+                // A space ends the line before, as one ends a word within a line.
+                if (words.Count > 0 && !char.IsWhiteSpace(words[^1].Text[^1])) words[^1] = words[^1] with { Text = words[^1].Text + " " };
+                words.AddRange(part.Words!);
+            }
+        var text = words != null ? string.Concat(words.Select(w => w.Text)).Trim() : string.Join(' ', parts.Select(p => p.Text));
+        return parts[0] with { End = parts.Max(p => p.End), Text = text, Words = words, Parts = parts };
     }
 
     /// <summary>
@@ -266,7 +338,7 @@ public static partial class LyricParser
     }
 
     /// <summary>Format: [lineStartMs,lineDurMs]word(wordStartMs,wordDurMs)word(…). Each word's timing follows it.</summary>
-    public static Lyrics? ParseQrc(string qrc, string? translation, string source)
+    public static Lyrics? ParseQrc(string qrc, string? translation, string source, string? follow = null)
     {
         var lines = new List<LyricLine>();
         foreach (var raw in SplitLines(QrcContent(qrc)))
@@ -292,51 +364,101 @@ public static partial class LyricParser
             if (joined.Length == 0) continue;
             lines.Add(new LyricLine { Start = start, End = start + dur, Text = joined, Words = validWords ? words : null, IsCredit = IsCreditLine(joined) });
         }
-        return Finish(lines, translation, source);
+        return Finish(lines, translation, source, follow);
     }
 
 
-    static int? NearestLine(Lyrics lyrics, double t)
+    /// <summary>
+    /// The line that starts nearest <paramref name="t"/>, within a second, and with <paramref name="theirs"/>,
+    /// the line that is several of its translation's lines (<see cref="FollowLines"/>) when one of them starts at
+    /// <paramref name="t"/>: the second number says which.
+    /// </summary>
+    static (int Line, int Start)? NearestStart(IReadOnlyList<LyricLine> lines, double t, bool theirs)
     {
-        if (lyrics.Lines.Count == 0) return null;
-        int best = 0;
-        for (int i = 1; i < lyrics.Lines.Count; i++)
-            if (Math.Abs(lyrics.Lines[i].Start - t) < Math.Abs(lyrics.Lines[best].Start - t)) best = i;
-        return Math.Abs(lyrics.Lines[best].Start - t) < 1.0 ? best : null;
+        (int Line, int Start)? best = null;
+        double gap = 1.0;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            if (Math.Abs(lines[i].Start - t) < gap) (best, gap) = ((i, 0), Math.Abs(lines[i].Start - t));
+            // Their own times, as their translation has them: a time merely near is another line's.
+            if (theirs && lines[i].Theirs is { } starts)
+                for (int s = 0; s < starts.Count; s++)
+                    if (Math.Abs(starts[s] - t) < 0.01) return (i, s + 1);
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// What was found for each line, in the order of its starts. One entry for a start: the first stays, as on a
+    /// line that has its own already.
+    /// </summary>
+    static IEnumerable<(int Line, List<T> Found)> ByLine<T>(IReadOnlyList<LyricLine> lines, IEnumerable<(double Time, T Entry)> entries, bool theirs, Func<LyricLine, bool> has)
+    {
+        var found = new SortedDictionary<(int Line, int Start), T>();
+        foreach (var (t, entry) in entries)
+            if (NearestStart(lines, t, theirs) is { } at && !has(lines[at.Line])) found.TryAdd(at, entry);
+        return found.GroupBy(f => f.Key.Line).Select(g => (g.Key, g.Select(f => f.Value).ToList()));
     }
 
     /// <summary>Matches each translated LRC entry to the nearest original line: YRC and LRC timings differ by a few hundred ms.</summary>
     public static void AttachTranslation(string lrc, Lyrics lyrics)
     {
-        foreach (var (t, text) in ParseLrcEntries(lrc))
-        {
-            if (text.Length == 0 || text == "//") continue;
-            if (NearestLine(lyrics, t) is int i && lyrics.Lines[i].Translation == null)
-                lyrics.Lines[i] = lyrics.Lines[i] with { Translation = text };
-        }
+        var entries = ParseLrcEntries(lrc).Where(e => e.Text.Length > 0 && e.Text != "//");
+        foreach (var (i, found) in ByLine(lyrics.Lines, entries, theirs: true, l => l.Translation != null))
+            lyrics.Lines[i] = lyrics.Lines[i] with { Translation = string.Join(' ', found) };
     }
 
     /// <summary>
-    /// Attaches a source's romanisation the same way: LRC (NetEase) or word-timed QRC (QQ Music, one
-    /// syllable per word, timing kept: see <see cref="Pronunciation.Words"/>).
+    /// The source's romanisation, matched to the nearest line like a translation: NetEase's LRC, or QQ
+    /// Music's QRC with a time on every syllable.
     /// </summary>
-    public static void AttachPronunciation(string text, Lyrics lyrics)
+    /// <param name="translationLines">It was written for the lines the translation was (NetEase's LRC beside
+    /// NetEase's translation), not for the lines as the words' source has them.</param>
+    public static void AttachPronunciation(string text, Lyrics lyrics, bool translationLines = false)
     {
-        IEnumerable<(double, string, List<LyricWord>?)> entries = ParseQrc(text, null, "") is { } qrc
+        var timed = ParseQrc(text, null, "");
+        IEnumerable<(double, string, List<LyricWord>?)> entries = timed is { } qrc
             ? qrc.Lines.Select(l => (l.Start, string.Join(' ', (l.Words ?? []).Select(w => w.Text.Trim()).Where(w => w.Length > 0)), Syllables(l)))
             : ParseLrcEntries(text).Select(e => (e.Item1, e.Item2, (List<LyricWord>?)null));
+        var said = new List<(double, Pronunciation)>();
         foreach (var (t, raw, syllables) in entries)
         {
             var tidy = string.Join(' ', raw.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             // Romanisation is Latin letters; QQ heads its own with a Chinese notice.
             if (tidy.Length == 0 || tidy == "//" || tidy.Any(c => c >= '⺀' && c != '　')) continue;
-            if (NearestLine(lyrics, t) is int i && lyrics.Lines[i].Pronunciation == null)
-                lyrics.Lines[i] = lyrics.Lines[i] with
-                {
-                    // The timing only where the syllables make up the text as it's shown.
-                    Pronunciation = new Pronunciation(tidy) { Words = syllables != null && string.Concat(syllables.Select(w => w.Text)) == tidy ? syllables : null },
-                };
+            // The timing only where the syllables make up the text as it's shown.
+            said.Add((t, new Pronunciation(tidy) { Words = syllables != null && string.Concat(syllables.Select(w => w.Text)) == tidy ? syllables : null }));
         }
+        if (timed == null && translationLines)
+        {
+            foreach (var (i, found) in ByLine(lyrics.Lines, said, theirs: true, l => l.Pronunciation != null))
+                lyrics.Lines[i] = lyrics.Lines[i] with { Pronunciation = found.Count == 1 ? found[0] : Said(found) };
+            return;
+        }
+        // For the lines as the source had them: a joined line's is its parts'.
+        var source = lyrics.Lines.SelectMany(l => l.Parts ?? [l]).ToList();
+        var theirs = new Pronunciation?[source.Count];
+        foreach (var (i, found) in ByLine(source, said, theirs: false, l => l.Pronunciation != null)) theirs[i] = found[0];
+        for (int i = 0, n = 0; i < lyrics.Lines.Count; i++)
+        {
+            var line = lyrics.Lines[i];
+            var found = theirs.AsSpan(n, line.Parts?.Count ?? 1).ToArray();
+            n += found.Length;
+            // Half a joined line's pronunciation isn't the line's: each part with more to say than Latin letters needs its own.
+            if (line.Pronunciation != null || line.Parts is { } parts && parts.Where((p, k) => found[k] == null).Any(p => p.Text.Any(c => c > '\u024F' && char.IsLetter(c)))) continue;
+            if (found.OfType<Pronunciation>().ToList() is { Count: > 0 } have)
+                lyrics.Lines[i] = line with { Pronunciation = have.Count == 1 ? have[0] : Said(have) };
+        }
+    }
+
+    /// <summary>The pronunciations of a line's parts as the line's, a space between them; timed when each of them is.</summary>
+    static Pronunciation Said(List<Pronunciation> parts)
+    {
+        List<LyricWord>? words = parts.All(p => p.Words is { Count: > 0 }) ? [] : null;
+        if (words != null)
+            foreach (var part in parts)
+                words.AddRange(words.Count == 0 ? part.Words! : part.Words!.Select((w, n) => n == 0 ? w with { Text = " " + w.Text } : w));
+        return new Pronunciation(string.Join(' ', parts.Select(p => p.Text))) { Words = words };
     }
 
     /// <summary>A romaji line's timed syllables, a space before each but the first, so their texts make up the line.</summary>

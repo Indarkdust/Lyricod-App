@@ -22,6 +22,8 @@ public sealed class RawLyrics
     [JsonPropertyName("ref")] public LyricsRef? Ref { get; set; }
     /// <summary>The song the translation came from, when not <see cref="Ref"/>.</summary>
     [JsonPropertyName("translationRef")] public LyricsRef? TranslationRef { get; set; }
+    /// <summary>That song's line-timed lyrics: the lines its translation was written for.</summary>
+    [JsonPropertyName("translationLrc")] public string? TranslationLrc { get; set; }
     [JsonPropertyName("matchScore")] public double? MatchScore { get; set; }
     [JsonPropertyName("titleMatched")] public bool? TitleMatched { get; set; }
     /// <summary>Which reading of a video's title found these lyrics (see <c>LyricsSearch.Readings</c>).</summary>
@@ -45,12 +47,16 @@ public sealed class RawLyrics
     {
         Lyrics? l = null;
         if (!string.IsNullOrEmpty(Ttml)) l = LyricParser.ParseTtml(Ttml, Source);
-        if (l == null && !string.IsNullOrEmpty(Yrc)) l = LyricParser.ParseYrc(Yrc, Translation, Source);
-        if (l == null && !string.IsNullOrEmpty(Qrc)) l = LyricParser.ParseQrc(Qrc, Translation, Source);
+        // The lines the translation was written for: the other song's, or this one's own line-timed copy.
+        var follow = TranslationRef != null ? TranslationLrc : Lrc;
+        if (l == null && !string.IsNullOrEmpty(Yrc)) l = LyricParser.ParseYrc(Yrc, Translation, Source, follow);
+        if (l == null && !string.IsNullOrEmpty(Qrc)) l = LyricParser.ParseQrc(Qrc, Translation, Source, follow);
         if (l == null && !string.IsNullOrEmpty(Lrc)) l = LyricParser.ParseLrc(Lrc, Translation, Source);
         if (l == null && !string.IsNullOrEmpty(Plain)) l = LyricParser.PlainText(Plain, Source);
         if (l == null) return null;
-        if (!string.IsNullOrEmpty(Romanization)) LyricParser.AttachPronunciation(Romanization, l);
+        // NetEase's romaji goes by NetEase's line-timed lyrics, as its translation does: the lines followed, unless those are QQ Music's.
+        if (!string.IsNullOrEmpty(Romanization))
+            LyricParser.AttachPronunciation(Romanization, l, translationLines: (TranslationRef ?? SongRef)?.Source == LyricsSource.Netease);
         l.Ref = SongRef;
         l.MatchScore = MatchScore;
         l.TranslationRef = TranslationRef;
