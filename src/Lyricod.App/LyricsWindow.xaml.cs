@@ -148,6 +148,11 @@ public sealed partial class LyricsWindow : Window
         {
             try { if (UserScrolling(scroller)) Browse(true); } catch (Exception e) { Log.Write(e); }
         };
+        // More turns of the wheel keep one coast going, with no change of state: the wait counts from the last movement.
+        Scroller.ViewChanged += (scroller, _) =>
+        {
+            try { if (_browsing && UserScrolling(scroller)) { _browse.Stop(); _browse.Start(); } } catch (Exception e) { Log.Write(e); }
+        };
         _settle = DispatcherQueue.CreateTimer();
         _settle.IsRepeating = false;
         _settle.Interval = TimeSpan.FromSeconds(WordLift.Settle + 0.05);
