@@ -190,7 +190,8 @@ public sealed partial class LyricsProvider
         merged.TranslationLrc = first.Lrc;
         merged.Romanization ??= first.Romanization;
         merged.Source = $"{words.Source} + {first.Source}";
-        if (Translated(merged.Parse()) * 5 >= wanted * 4) return merged;
+        // Counted by the translation's lines: a line of the words can be several of them.
+        if (merged.Parse() is { } laid && LyricParser.Translated(first.Translation, laid) * 5 >= wanted * 4) return merged;
         return Translated(words.Parse()) > 0 ? words : null;
     }
 

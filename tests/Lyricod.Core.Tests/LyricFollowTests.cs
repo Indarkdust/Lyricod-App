@@ -158,4 +158,23 @@ public class LyricFollowTests
         saved.TranslationLrc = null;
         Assert.Equal(["如果那里存在心脏的话 你一定在其中吧", null, "下一行"], saved.Parse()!.Lines.Select(x => x.Translation));
     }
+
+    [Fact]
+    public void TheMergeCountsEachTranslationALineTakes()
+    {
+        // The translation's platform divides every line in two: each word-timed line holds both halves' translations, none is lost.
+        var words = new RawLyrics
+        {
+            Source = "QQ Music", Ref = new LyricsRef(LyricsSource.Qq, "mid", 1),
+            Qrc = "[1000,4000]夢(1000,500)に (1500,500)咲(3000,500)く(3500,500)\n[6000,4000]花(6000,500)が (6500,500)散(8000,500)る(8500,500)",
+        };
+        var first = new RawLyrics
+        {
+            Source = "NetEase", Lrc = "[00:01.00]夢に\n[00:03.00]咲く\n[00:06.00]花が\n[00:08.00]散る",
+            Translation = "[00:01.00]在梦里\n[00:03.00]绽放\n[00:06.00]花儿\n[00:08.00]凋零", Ref = LyricsRef.Netease(7),
+        };
+        var merged = LyricsProvider.WithTranslation(words, first)!;
+        Assert.Equal("QQ Music + NetEase", merged.Source);
+        Assert.Equal(["在梦里 绽放", "花儿 凋零"], merged.Parse()!.Lines.Select(x => x.Translation));
+    }
 }

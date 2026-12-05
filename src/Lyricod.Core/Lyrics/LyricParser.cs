@@ -408,6 +408,10 @@ public static partial class LyricParser
             lyrics.Lines[i] = lyrics.Lines[i] with { Translation = string.Join(' ', found) };
     }
 
+    /// <summary>How many of a translation's lines have a line of <paramref name="lyrics"/> to stand under, by the rule <see cref="AttachTranslation"/> uses.</summary>
+    internal static int Translated(string lrc, Lyrics lyrics) =>
+        ByLine(lyrics.Lines, ParseLrcEntries(lrc).Where(e => e.Text.Length > 0 && e.Text != "//"), theirs: true, _ => false).Sum(l => l.Found.Count);
+
     /// <summary>
     /// The source's romanisation, matched to the nearest line like a translation: NetEase's LRC, or QQ
     /// Music's QRC with a time on every syllable.
