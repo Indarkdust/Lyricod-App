@@ -216,12 +216,19 @@ public sealed partial class LyricsProvider
     /// <summary>
     /// Results best first; of equally good ones, those titled as the song is in full come first. A bracket the
     /// scoring doesn't know can still name another recording: "泡沫 (G.E.M.重生版)" is sung anew, with 泡沫's
-    /// title, artist and length.
+    /// title, artist and length. Then those on the album the player names: a song's entry on each release
+    /// has lyrics and a translation of its own, and the listener knows that release's.
     /// </summary>
     static List<LyricsCandidate> Ranked(IEnumerable<LyricsCandidate> results, IReadOnlyList<Track> tracks)
     {
         var whole = tracks.SelectMany(t => t.TitleAliases.Prepend(t.Title)).Select(Whole).ToHashSet();
-        return [.. results.OrderByDescending(c => c.Score).ThenByDescending(c => whole.Contains(Whole(c.Title)))];
+        // Not a video's: a page may name anything as its album.
+        var albums = tracks.Where(t => t.RawTitle == null).Select(t => t.Album).ToList();
+        // Named in full ahead of named but for a bracket: "x" and "x (Deluxe Edition)" both have the song.
+        var named = albums.Select(Whole).Where(a => a.Length > 0).ToHashSet();
+        var alike = albums.Select(TrackMatcher.Normalize).Where(a => a.Length > 0).ToHashSet();
+        return [.. results.OrderByDescending(c => c.Score).ThenByDescending(c => whole.Contains(Whole(c.Title)))
+            .ThenByDescending(c => named.Contains(Whole(c.Album))).ThenByDescending(c => alike.Contains(TrackMatcher.Normalize(c.Album)))];
     }
 
     /// <summary>

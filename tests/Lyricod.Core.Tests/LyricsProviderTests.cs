@@ -292,6 +292,90 @@ public class LyricsProviderTests
         Assert.Equal(8.5, lyrics!.MatchScore);
     }
 
+    // One song on two releases, title, artist and length the same: the playing release's entry, wherever it is listed.
+    static string OnTwoReleases(bool singleFirst)
+    {
+        const string single = """{"id":1,"name":"Hello","ar":[{"name":"Singer"}],"al":{"name":"Hello"},"dt":120000}""",
+            album = """{"id":2,"name":"Hello","ar":[{"name":"Singer"}],"al":{"name":"贊歌 (Deluxe)"},"dt":120000}""";
+        return "{\"result\":{\"songs\":[" + (singleFirst ? single + "," + album : album + "," + single) + "]}}";
+    }
+
+    static Fixture Netease(string songs) => new(request => Response(request.RequestUri!.AbsolutePath.Contains("cloudsearch") && request.RequestUri.Query.Contains("type=1&") ? songs
+        : request.RequestUri.AbsolutePath.Contains("lyric/v1") ? NeteaseLyrics : "{}"));
+
+    [Theory]
+    [InlineData("Hello", true, 1)]
+    [InlineData("Hello", false, 1)]
+    [InlineData("Hello - Single", false, 1)]
+    [InlineData("贊歌 (Deluxe)", true, 2)]
+    [InlineData("赞歌", true, 2)]
+    // No album, or one neither is on: the first listed, as before.
+    [InlineData("", true, 1)]
+    [InlineData("", false, 2)]
+    [InlineData("Greatest Hits", false, 2)]
+    public async Task OfEquallyGoodResultsTheOneOnThePlayingAlbumIsTaken(string album, bool singleFirst, long expected)
+    {
+        using var fixture = Netease(OnTwoReleases(singleFirst));
+        var lyrics = await fixture.Provider.GetLyrics(new Track { Title = "Hello", Artist = "Singer", Album = album, Duration = 120 }, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(LyricsRef.Netease(expected), lyrics?.Ref);
+    }
+
+    [Theory]
+    [InlineData("x", true, 1)]
+    [InlineData("x", false, 1)]
+    [InlineData("x (Deluxe Edition)", true, 2)]
+    [InlineData("x (Deluxe Edition)", false, 2)]
+    // Neither in full: both are alike, and the first listed stays.
+    [InlineData("x (Tour Edition)", false, 2)]
+    public async Task TheAlbumNamedInFullComesBeforeOneNamedAlike(string album, bool plainFirst, long expected)
+    {
+        const string plain = """{"id":1,"name":"Sing","ar":[{"name":"Singer"}],"al":{"name":"x"},"dt":120000}""",
+            deluxe = """{"id":2,"name":"Sing","ar":[{"name":"Singer"}],"al":{"name":"x (Deluxe Edition)"},"dt":120000}""";
+        using var fixture = Netease("{\"result\":{\"songs\":[" + (plainFirst ? plain + "," + deluxe : deluxe + "," + plain) + "]}}");
+        var lyrics = await fixture.Provider.GetLyrics(new Track { Title = "Sing", Artist = "Singer", Album = album, Duration = 120 }, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(LyricsRef.Netease(expected), lyrics?.Ref);
+    }
+
+    [Fact]
+    public async Task TheAlbumDoesNotOutweighABetterMatch()
+    {
+        // The playing album's entry is two seconds off; the other's length is exact.
+        const string songs = """{"result":{"songs":[{"id":1,"name":"Hello","ar":[{"name":"Singer"}],"al":{"name":"Hello"},"dt":122000},{"id":2,"name":"Hello","ar":[{"name":"Singer"}],"al":{"name":"Other"},"dt":120000}]}}""";
+        using var fixture = Netease(songs);
+        var lyrics = await fixture.Provider.GetLyrics(new Track { Title = "Hello", Artist = "Singer", Album = "Hello", Duration = 120 }, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(LyricsRef.Netease(2), lyrics?.Ref);
+    }
+
+    [Fact]
+    public async Task TheTitleInFullComesBeforeTheAlbum()
+    {
+        const string songs = """{"result":{"songs":[{"id":1,"name":"泡沫","ar":[{"name":"G.E.M.邓紫棋"}],"al":{"name":"Xposed"},"dt":259000},{"id":2,"name":"泡沫 (G.E.M.重生版)","ar":[{"name":"G.E.M.邓紫棋"}],"al":{"name":"I AM GLORIA"},"dt":258000}]}}""";
+        using var fixture = Netease(songs);
+        var lyrics = await fixture.Provider.GetLyrics(new Track { Title = "泡沫 (G.E.M.重生版)", Artist = "G.E.M.邓紫棋", Album = "Xposed", Duration = 258.5 }, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(LyricsRef.Netease(2), lyrics?.Ref);
+    }
+
+    [Fact]
+    public async Task AVideosAlbumChoosesNothing()
+    {
+        using var fixture = Netease(OnTwoReleases(singleFirst: true));
+        var lyrics = await fixture.Provider.GetLyrics(new Track { Title = "Singer - Hello (Official Video)", Artist = "Singer", Album = "贊歌 (Deluxe)", Duration = 120 },
+            search: Browser(), ct: TestContext.Current.CancellationToken);
+        Assert.Equal(LyricsRef.Netease(1), lyrics?.Ref);
+    }
+
+    [Theory]
+    [InlineData("Hello", 1)]
+    [InlineData("Anthems", 2)]
+    public async Task QqMusicResultsGoByThePlayingAlbumToo(string album, int expected)
+    {
+        const string songs = """{"req":{"data":{"body":{"song":{"list":[{"mid":"single","id":1,"name":"Hello","singer":[{"name":"Singer"}],"album":{"name":"Hello","mid":"a"},"interval":120},{"mid":"album","id":2,"name":"Hello","singer":[{"name":"Singer"}],"album":{"name":"Anthems","mid":"b"},"interval":120}]}}}}}""";
+        using var fixture = new Fixture(request => Response(request.RequestUri!.Host == "u.y.qq.com" && request.Content != null ? songs
+            : request.RequestUri.AbsolutePath.Contains("fcg_query_lyric") ? LineJson : "{}"));
+        var lyrics = await fixture.Provider.GetLyrics(new Track { Title = "Hello", Artist = "Singer", Album = album, Duration = 120 }, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(expected, lyrics?.Ref?.QqId);
+    }
+
     [Theory]
     [InlineData("netease")]
     [InlineData("lrclib-exact")]
