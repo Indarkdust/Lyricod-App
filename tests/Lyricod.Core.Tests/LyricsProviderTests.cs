@@ -339,20 +339,22 @@ public class LyricsProviderTests
     [Fact]
     public async Task TheAlbumDoesNotOutweighABetterMatch()
     {
-        // The playing album's entry is two seconds off; the other's length is exact.
+        // The playing album's entry is two seconds off and listed first; the other's length is exact.
         const string songs = """{"result":{"songs":[{"id":1,"name":"Hello","ar":[{"name":"Singer"}],"al":{"name":"Hello"},"dt":122000},{"id":2,"name":"Hello","ar":[{"name":"Singer"}],"al":{"name":"Other"},"dt":120000}]}}""";
         using var fixture = Netease(songs);
-        var lyrics = await fixture.Provider.GetLyrics(new Track { Title = "Hello", Artist = "Singer", Album = "Hello", Duration = 120 }, ct: TestContext.Current.CancellationToken);
-        Assert.Equal(LyricsRef.Netease(2), lyrics?.Ref);
+        var results = await fixture.Provider.NeteaseCandidates("Hello Singer", new Track { Title = "Hello", Artist = "Singer", Album = "Hello", Duration = 120 }, TestContext.Current.CancellationToken);
+        Assert.Equal([LyricsRef.Netease(2), LyricsRef.Netease(1)], results.Select(c => c.Id));
     }
 
     [Fact]
     public async Task TheTitleInFullComesBeforeTheAlbum()
     {
-        const string songs = """{"result":{"songs":[{"id":1,"name":"泡沫","ar":[{"name":"G.E.M.邓紫棋"}],"al":{"name":"Xposed"},"dt":259000},{"id":2,"name":"泡沫 (G.E.M.重生版)","ar":[{"name":"G.E.M.邓紫棋"}],"al":{"name":"I AM GLORIA"},"dt":258000}]}}""";
+        // Equally good; the one on the album named is listed first, the other is titled as the song is in full.
+        const string songs = """{"result":{"songs":[{"id":1,"name":"Hello","ar":[{"name":"Singer"}],"al":{"name":"Anthems"},"dt":120000},{"id":2,"name":"Hello (feat. Guest)","ar":[{"name":"Singer"}],"al":{"name":"Hello"},"dt":120000}]}}""";
         using var fixture = Netease(songs);
-        var lyrics = await fixture.Provider.GetLyrics(new Track { Title = "泡沫 (G.E.M.重生版)", Artist = "G.E.M.邓紫棋", Album = "Xposed", Duration = 258.5 }, ct: TestContext.Current.CancellationToken);
-        Assert.Equal(LyricsRef.Netease(2), lyrics?.Ref);
+        var results = await fixture.Provider.NeteaseCandidates("Hello Singer", new Track { Title = "Hello (feat. Guest)", Artist = "Singer", Album = "Anthems", Duration = 120 }, TestContext.Current.CancellationToken);
+        Assert.Equal([8.5, 8.5], results.Select(c => c.Score));
+        Assert.Equal([LyricsRef.Netease(2), LyricsRef.Netease(1)], results.Select(c => c.Id));
     }
 
     [Fact]
