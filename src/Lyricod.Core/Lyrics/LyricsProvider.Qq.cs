@@ -139,14 +139,21 @@ public sealed partial class LyricsProvider
         var queries = new List<string> { $"{bare} {track.Artist}", bare };
         if (native != null) queries.AddRange([$"{bare} {native}", native]);
         LyricsCandidate? best = null;
+        List<LyricsCandidate> found = [];
         foreach (var query in queries)
         {
-            foreach (var c in search.Observe(await QqCandidates(query, track, ct)))
-                if ((c.TitleMatched || !requireTitle) && c.Score > (best?.Score ?? 0)) best = c;
+            var results = search.Observe(await QqCandidates(query, track, ct)).Where(c => c.TitleMatched || !requireTitle).ToList();
+            foreach (var c in results)
+                if (c.Score > (best?.Score ?? 0)) (best, found) = (c, results);
             if (best is { Score: >= 7 }) break;
         }
         if (best == null || best.Score < minScore || !search.Accepts(best.Score, best.TitleMatched)) return null;
-        return (await FetchQqSong(best.Id.Id, best.Id.QqId, ct))?.Matched(best.Score, best.TitleMatched);
+        if (await FetchQqSong(best.Id.Id, best.Id.QqId, ct) is { } raw) return raw.Matched(best.Score, best.TitleMatched);
+        // An entry without lyrics: the next ones are the song too. From the answer it came in: the search refuses
+        // bursts, and asked again may answer with the older one, which doesn't name versions.
+        foreach (var c in found.Where(c => c.Id != best.Id && c.Score >= Math.Max(best.Score - 1.5, minScore) && search.Accepts(c.Score, c.TitleMatched)).Take(3))
+            if (await FetchQqSong(c.Id.Id, c.Id.QqId, ct) is { } r) return r.Matched(c.Score, c.TitleMatched);
+        return null;
     }
 
     /// <summary>One QQ Music song's lyrics: word-by-word QRC when there is one, keeping the line LRC's translation if QRC has none.</summary>

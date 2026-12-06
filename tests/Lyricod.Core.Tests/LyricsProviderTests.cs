@@ -320,6 +320,15 @@ public class LyricsProviderTests
         Assert.Equal(LyricsRef.Netease(expected), lyrics?.Ref);
     }
 
+    [Fact]
+    public async Task NoPlayingAlbumIsNotTheAlbumOfAResultWithoutOne()
+    {
+        const string songs = """{"result":{"songs":[{"id":1,"name":"Hello","ar":[{"name":"Singer"}],"al":{"name":"Hello"},"dt":120000},{"id":2,"name":"Hello","ar":[{"name":"Singer"}],"al":{"name":""},"dt":120000}]}}""";
+        using var fixture = Netease(songs);
+        var lyrics = await fixture.Provider.GetLyrics(new Track { Title = "Hello", Artist = "Singer", Duration = 120 }, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(LyricsRef.Netease(1), lyrics?.Ref);
+    }
+
     [Theory]
     [InlineData("x", true, 1)]
     [InlineData("x", false, 1)]
@@ -376,6 +385,41 @@ public class LyricsProviderTests
             : request.RequestUri.AbsolutePath.Contains("fcg_query_lyric") ? LineJson : "{}"));
         var lyrics = await fixture.Provider.GetLyrics(new Track { Title = "Hello", Artist = "Singer", Album = album, Duration = 120 }, ct: TestContext.Current.CancellationToken);
         Assert.Equal(expected, lyrics?.Ref?.QqId);
+    }
+
+    [Theory]
+    // The entry taken has no lyrics: the next one that has. One further off than NetEase allows is not the song.
+    [InlineData(120, 2)]
+    [InlineData(124, null)]
+    public async Task QqMusicTriesTheNextEntryWhenTheOneTakenHasNoLyrics(int secondLength, int? expected)
+    {
+        var songs = """{"req":{"data":{"body":{"song":{"list":[{"mid":"empty","id":1,"name":"Hello","singer":[{"name":"Singer"}],"album":{"name":"Hello","mid":"a"},"interval":120},{"mid":"sung","id":2,"name":"Hello","singer":[{"name":"Singer"}],"album":{"name":"Anthems","mid":"b"},"interval":SECONDS}]}}}}}""".Replace("SECONDS", secondLength.ToString());
+        using var fixture = new Fixture(request => Response(request.RequestUri!.Host == "u.y.qq.com" && request.Content != null ? songs
+            : request.RequestUri.AbsolutePath.Contains("fcg_query_lyric") && request.RequestUri.Query.Contains("songmid=sung") ? LineJson : "{}"));
+        var lyrics = await fixture.Provider.GetLyrics(new Track { Title = "Hello", Artist = "Singer", Album = "Hello", Duration = 120 }, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(expected, lyrics?.Ref?.QqId);
+    }
+
+    [Fact]
+    public async Task QqMusicsNextEntryComesFromTheAnswerTheFirstCameIn()
+    {
+        // The title with the artist finds nothing; the title alone finds both. The search is asked once for each.
+        const string songs = """{"req":{"data":{"body":{"song":{"list":[{"mid":"empty","id":1,"name":"Hello","singer":[{"name":"Singer"}],"album":{"name":"Hello","mid":"a"},"interval":120},{"mid":"sung","id":2,"name":"Hello","singer":[{"name":"Singer"}],"album":{"name":"Anthems","mid":"b"},"interval":120}]}}}}}""";
+        var asked = new ConcurrentQueue<string>();
+        using var fixture = new Fixture(request =>
+        {
+            if (request.RequestUri!.Host == "u.y.qq.com" && request.Content != null)
+            {
+                var body = request.Content.ReadAsStringAsync().Result;
+                if (!body.Contains("SearchCgiService")) return Response("{}");
+                asked.Enqueue(body);
+                return Response(body.Contains("\"Hello Singer\"") ? "{}" : songs);
+            }
+            return Response(request.RequestUri.AbsolutePath.Contains("fcg_query_lyric") && request.RequestUri.Query.Contains("songmid=sung") ? LineJson : "{}");
+        });
+        var lyrics = await fixture.Provider.GetLyrics(new Track { Title = "Hello", Artist = "Singer", Album = "Hello", Duration = 120 }, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(2, lyrics?.Ref?.QqId);
+        Assert.Equal(2, asked.Count);
     }
 
     [Theory]
