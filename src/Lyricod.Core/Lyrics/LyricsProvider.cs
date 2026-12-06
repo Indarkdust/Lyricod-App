@@ -47,7 +47,12 @@ public sealed partial class LyricsProvider
         var readings = search.Readings(track);
         // A video that says it has no vocals: nothing to look up, and nothing saved for it before is shown.
         if (readings.Count == 0 && pinned == null) return null;
-        if (!ignoreCache && ReadCache(file) is { } cachedRaw && (pinned == null || cachedRaw.SongRef == pinned)
+        var saved = ignoreCache ? null : ReadCache(file);
+        // Saved while another release of the song played: this one's entry has lyrics and a translation of its own.
+        // An album that is only signs ("÷") has no name to go by, so nothing would be found for it.
+        bool otherRelease = pinned == null && search.AutomaticLookupAllowed && !search.IsBrowser && saved?.Album is { Length: > 0 } album
+            && Whole(track.Album) is { Length: > 0 } playing && Whole(album) != playing;
+        if (saved is { } cachedRaw && !otherRelease && (pinned == null || cachedRaw.SongRef == pinned)
             && (pinned != null || !search.AutomaticLookupAllowed || search.Accepts(cachedRaw.MatchScore, cachedRaw.TitleMatched))
             && cachedRaw.Parse() is { } cached) // cached junk (e.g. credits only) is fetched again
         {
@@ -69,7 +74,8 @@ public sealed partial class LyricsProvider
                 try { File.SetLastWriteTimeUtc(file, DateTime.UtcNow); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
                 return cached;
             }
-            if (cachedRaw.Reading != null) { words = words.Copy(); words.Reading = cachedRaw.Reading; }
+            words = words.Copy();
+            (words.Reading, words.Album) = (cachedRaw.Reading, cachedRaw.Album);
             WriteCache(file, words);
             return upgraded;
         }
@@ -90,8 +96,16 @@ public sealed partial class LyricsProvider
                 break;
             }
         }
-        if (raw == null || (parsed ??= raw.Parse()) == null) return null;
+        if (raw == null || (parsed ??= raw.Parse()) == null)
+        {
+            // Nobody answered: the other release's lyrics are the song's too, where this player would be shown them.
+            if (!otherRelease || !search.Accepts(saved!.MatchScore, saved.TitleMatched) || saved.Parse() is not { } other) return null;
+            search.Observe(saved.MatchScore);
+            other.Saved = true;
+            return other;
+        }
         ct.ThrowIfCancellationRequested();
+        if (!search.IsBrowser && track.Album.Length > 0) { raw = raw.Copy(); raw.Album = track.Album; }
         WriteCache(file, raw);
         return parsed;
     }

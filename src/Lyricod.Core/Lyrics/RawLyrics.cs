@@ -28,6 +28,9 @@ public sealed class RawLyrics
     [JsonPropertyName("titleMatched")] public bool? TitleMatched { get; set; }
     /// <summary>Which reading of a video's title found these lyrics (see <c>LyricsSearch.Readings</c>).</summary>
     [JsonPropertyName("reading")] public int? Reading { get; set; }
+    /// <summary>The album that was playing when these were found, when the player named one: the song on
+    /// another release is looked up again.</summary>
+    [JsonPropertyName("album")] public string? Album { get; set; }
     // 0.1.0 saved a "wordsChecked" flag here; it's ignored now (see LyricsProvider.WordCheckDue).
 
     [JsonIgnore] public LyricsRef? SongRef => Ref ?? (NeteaseId is { } id ? LyricsRef.Netease(id) : null);

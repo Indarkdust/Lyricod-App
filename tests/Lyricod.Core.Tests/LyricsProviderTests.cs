@@ -345,6 +345,130 @@ public class LyricsProviderTests
         Assert.Equal(LyricsRef.Netease(expected), lyrics?.Ref);
     }
 
+    static RawLyrics SavedAs(Fixture fixture, Track track) =>
+        JsonSerializer.Deserialize<RawLyrics>(File.ReadAllText(Path.Combine(fixture.Dir, LyricsProvider.CacheKey(track) + ".json")))!;
+
+    [Fact]
+    public async Task TheSongOnAnotherReleaseIsLookedUpAgain()
+    {
+        int searches = 0;
+        using var fixture = new Fixture(request =>
+        {
+            var uri = request.RequestUri!;
+            if (uri.AbsolutePath.Contains("cloudsearch") && uri.Query.Contains("type=1&")) { searches++; return Response(OnTwoReleases(singleFirst: true)); }
+            return Response(uri.AbsolutePath.Contains("lyric/v1") ? NeteaseWords : "{}");
+        });
+        Track single = new() { Title = "Hello", Artist = "Singer", Album = "Hello", Duration = 120 }, album = single with { Album = "贊歌 (Deluxe)" };
+        Assert.Equal(LyricsRef.Netease(1), (await fixture.Provider.GetLyrics(single, ct: TestContext.Current.CancellationToken))?.Ref);
+        Assert.Equal("Hello", SavedAs(fixture, single).Album);
+        // The same title, artist and length, so the same saved file: the album is what tells them apart.
+        var other = await fixture.Provider.GetLyrics(album, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(LyricsRef.Netease(2), other?.Ref);
+        Assert.False(other!.Saved);
+        Assert.Equal("贊歌 (Deluxe)", SavedAs(fixture, album).Album);
+        // And then it is the one saved, however the player writes the album.
+        int asked = searches;
+        var again = await fixture.Provider.GetLyrics(album with { Album = "赞歌 (DELUXE)" }, ct: TestContext.Current.CancellationToken);
+        Assert.Equal(LyricsRef.Netease(2), again?.Ref);
+        Assert.True(again!.Saved);
+        Assert.Equal(asked, searches);
+    }
+
+    [Theory]
+    // Saved by a version before, which kept no album; or the player names none.
+    [InlineData(null, "Hello")]
+    [InlineData("Hello", "")]
+    // An album that is only signs has no name for the results to be on.
+    [InlineData("÷", "+")]
+    [InlineData("Hello", "÷")]
+    public async Task WithoutBothAlbumsTheSavedLyricsAreTheSongs(string? saved, string playing)
+    {
+        int requests = 0;
+        using var fixture = new Fixture(_ => { requests++; return Response("{}"); });
+        var track = new Track { Title = "Hello", Artist = "Singer", Album = playing, Duration = 120 };
+        fixture.Seed(track, 8.5, true, saved);
+        Assert.True((await fixture.Provider.GetLyrics(track, ct: TestContext.Current.CancellationToken))?.Saved);
+        Assert.Equal(0, requests);
+    }
+
+    [Fact]
+    public async Task APlayerNothingIsLookedUpForKeepsTheSavedLyrics()
+    {
+        int requests = 0;
+        using var fixture = new Fixture(_ => { requests++; return Response("{}"); });
+        var track = new Track { Title = "Hello", Artist = "Singer", Album = "Greatest Hits", Duration = 120 };
+        fixture.Seed(track, album: "Hello");
+        var lyrics = await fixture.Provider.GetLyrics(track, search: new LyricsSearch(false, lookUpOtherPlayers: false), ct: TestContext.Current.CancellationToken);
+        Assert.True(lyrics?.Saved);
+        Assert.Equal(0, requests);
+    }
+
+    [Fact]
+    public async Task ChosenLyricsAreForEveryReleaseOfTheSong()
+    {
+        int requests = 0;
+        using var fixture = new Fixture(_ => { requests++; return Response("{}"); });
+        var track = new Track { Title = "Hello", Artist = "Singer", Album = "Greatest Hits", Duration = 120 };
+        fixture.Seed(track, 8.5, true, "Hello");
+        Assert.True((await fixture.Provider.GetLyrics(track, pinned: LyricsRef.Netease(7), ct: TestContext.Current.CancellationToken))?.Saved);
+        Assert.Equal(0, requests);
+    }
+
+    [Fact]
+    public async Task AVideosAlbumIsNoRelease()
+    {
+        int requests = 0;
+        using var fixture = Netease(OnTwoReleases(singleFirst: true));
+        using var silent = new Fixture(_ => { requests++; return Response("{}"); });
+        var video = new Track { Title = "Hello", Artist = "Singer", Album = "Some page", Duration = 120 };
+        Assert.NotNull(await fixture.Provider.GetLyrics(video, search: Browser(), ct: TestContext.Current.CancellationToken));
+        Assert.Null(SavedAs(fixture, video).Album);
+        // Saved while a music player played it: a browser's album doesn't make it another release.
+        silent.Seed(video, 8.5, true, "Hello");
+        Assert.True((await silent.Provider.GetLyrics(video, search: Browser(), ct: TestContext.Current.CancellationToken))?.Saved);
+        Assert.Equal(0, requests);
+    }
+
+    [Theory]
+    [InlineData(true, null, true)]
+    [InlineData(false, 8.5, true)]
+    // Saved by a music player on less than another player needs: not shown to that one, as with the same album.
+    [InlineData(false, null, false)]
+    [InlineData(false, 3.0, false)]
+    public async Task WhenNobodyAnswersTheOtherReleasesLyricsAreShown(bool musicPlayer, double? score, bool shown)
+    {
+        int requests = 0;
+        using var fixture = new Fixture(_ => { requests++; return Response("unavailable", HttpStatusCode.ServiceUnavailable); });
+        var track = new Track { Title = "Hello", Artist = "Singer", Album = "Greatest Hits", Duration = 120 };
+        var file = fixture.Seed(track, score, score != null ? true : null, "Hello");
+        var original = File.ReadAllText(file);
+        var search = new LyricsSearch(musicPlayer);
+        var lyrics = await fixture.Provider.GetLyrics(track, search: search, ct: TestContext.Current.CancellationToken);
+        Assert.True(requests > 0);
+        Assert.Equal(shown ? LyricsRef.Netease(7) : null, lyrics?.Ref);
+        Assert.Equal(shown ? true : null, lyrics?.Saved);
+        Assert.Equal(shown ? score : null, search.BestScore);
+        // Still the other release's: the next time asks again.
+        Assert.Equal(original, File.ReadAllText(file));
+    }
+
+    [Fact]
+    public async Task WordsFoundLaterAreSavedForTheSameAlbum()
+    {
+        using var fixture = TwoPlatforms(NeteaseWords, LineJson);
+        var track = new Track { Title = "Hello", Artist = "Singer", Album = "Hello", Duration = 120 };
+        var file = Path.Combine(fixture.Dir, LyricsProvider.CacheKey(track) + ".json");
+        File.WriteAllText(file, JsonSerializer.Serialize(new RawLyrics
+        {
+            Source = "QQ Music", Lrc = "[00:01.00]Hello", Ref = new LyricsRef(LyricsSource.Qq, "wrong-song", 43), MatchScore = 8.5, TitleMatched = true, Album = "Hello",
+        }));
+        Fixture.Age(file, 2);
+        // As the saved ones have it: had they been looked up anew, as the player writes it now.
+        var lyrics = await fixture.Provider.GetLyrics(track with { Album = "HELLO" }, search: new LyricsSearch(true, playerSource: LyricsSource.Qq), ct: TestContext.Current.CancellationToken);
+        Assert.True(lyrics?.IsWordSynced);
+        Assert.Equal("Hello", SavedAs(fixture, track).Album);
+    }
+
     [Fact]
     public async Task TheAlbumDoesNotOutweighABetterMatch()
     {
@@ -1051,12 +1175,12 @@ public class LyricsProviderTests
                 ? new HttpResponseMessage(HttpStatusCode.NotFound) : respond(request));
             Provider = new LyricsProvider(_dir, "test", _handler);
         }
-        public string Seed(Track track, double? score = null, bool? titleMatched = null)
+        public string Seed(Track track, double? score = null, bool? titleMatched = null, string? album = null)
         {
             var file = Path.Combine(_dir, LyricsProvider.CacheKey(track) + ".json");
             File.WriteAllText(file, JsonSerializer.Serialize(new RawLyrics
             {
-                Source = "NetEase", Lrc = "[00:01.00]Hello", Ref = LyricsRef.Netease(7), MatchScore = score, TitleMatched = titleMatched,
+                Source = "NetEase", Lrc = "[00:01.00]Hello", Ref = LyricsRef.Netease(7), MatchScore = score, TitleMatched = titleMatched, Album = album,
             }));
             return file;
         }
