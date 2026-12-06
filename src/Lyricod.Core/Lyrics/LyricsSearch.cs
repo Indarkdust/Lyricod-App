@@ -35,12 +35,12 @@ public sealed class LyricsSearch(bool isMusicPlayer, bool lookUpOtherPlayers = t
     public List<Track> Readings(Track track) => !IsBrowser ? [Prepare(track)] : NoVocals(track) ? [] : Video(track);
 
     /// <summary>A browser's video that says it has no vocals: nothing is looked up for it.</summary>
-    public bool NoVocals(Track track) => IsBrowser && TrackMatcher.Versions(track.Title).Contains("novocals");
+    public bool NoVocals(Track track) => IsBrowser && TrackMatcher.Versions(VideoTitle.Own(track.Title)).Contains("novocals");
 
     static List<Track> Video(Track track) => [.. VideoTitle.Read(track.Title, track.Artist).Select(r => track with
         {
             Title = r.Title, Artist = r.Artists.FirstOrDefault() ?? "", ArtistAliases = [.. r.Artists.Skip(1)],
-            TitleAliases = r.TitleAliases, ArtistFromTitle = r.ArtistFromTitle, RawTitle = track.Title,
+            TitleAliases = r.TitleAliases, ArtistFromTitle = r.ArtistFromTitle, RawTitle = VideoTitle.Own(track.Title),
         })];
 
     /// <summary>What Choose Lyrics scores against: for a browser, each reading of the video; it searches for the first.</summary>

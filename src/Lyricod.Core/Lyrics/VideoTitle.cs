@@ -18,6 +18,11 @@ public static partial class VideoTitle
     // A page can report any title; real ones are far shorter.
     const int MaxTitle = 300, MaxChannel = 100;
 
+    static readonly string[] SiteNames = ["_哔哩哔哩_bilibili", "_Bilibili"];
+
+    /// <summary>The video's own title. Bilibili gives the browser none, so Windows gets the page's, which ends in the site's name.</summary>
+    internal static string Own(string title) => SiteNames.FirstOrDefault(s => title.EndsWith(s, StringComparison.Ordinal)) is { } site ? title[..^site.Length] : title;
+
     [GeneratedRegex(@"\s*(-\s*topic|vevo|official\s*youtube\s*channel|youtube\s*channel|official\s*channel|official|公式|チャンネル|ちゃんねる|channel)\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex ChannelSuffix();
 
@@ -89,6 +94,7 @@ public static partial class VideoTitle
     /// </summary>
     public static List<VideoReading> Read(string title, string channel)
     {
+        title = Own(title);
         if (title.Length > MaxTitle) title = title[..MaxTitle];
         if (channel.Length > MaxChannel) channel = channel[..MaxChannel];
         var hint = Artist(channel);

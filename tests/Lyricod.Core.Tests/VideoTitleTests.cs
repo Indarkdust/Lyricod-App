@@ -211,6 +211,26 @@ public class VideoTitleTests
         Assert.Equal((song, artist), (read.Title, read.Artists[0]));
     }
 
+    /// <summary>What Edge reports for Bilibili videos: the page's title, in Chinese and on the English site.</summary>
+    [Theory]
+    [InlineData("_哔哩哔哩_bilibili")]
+    [InlineData("_Bilibili")]
+    public void ABilibiliPageTitleIsReadWithoutTheSiteName(string site)
+    {
+        var readings = VideoTitle.Read("Kygo, Sandro Cavazza - Hold On Me (Official Video)" + site, "");
+        Assert.Equal(("Hold On Me", "Kygo", 3), (readings[0].Title, readings[0].Artists[0], readings.Count));
+        Assert.Equal("晴天", VideoTitle.Read("周杰伦 - 晴天 官方MV" + site, "")[0].Title);
+        // The video runs four seconds past the song: only a title that is the song's own is enough then.
+        var search = new LyricsSearch(isMusicPlayer: false, isBrowser: true);
+        var video = search.Readings(new Track { Title = "Kygo, Sandro Cavazza - Hold On Me (Official Video)" + site, Artist = "", Duration = 175 })[0];
+        Assert.True(VideoTitle.Score(["Hold On Me"], ["Kygo", "Sandro Cavazza"], 171, video) >= LyricsSearch.ConfidentScore);
+        // A word that tells the take, written against the site's name, still tells it.
+        var live = search.Readings(new Track { Title = "Coldplay - Fix You / Live" + site, Artist = "", Duration = 295 })[0];
+        Assert.True(VideoTitle.Score(["Fix You"], ["Coldplay"], 295, live) < LyricsSearch.ConfidentScore);
+        Assert.True(VideoTitle.Score(["Fix You (Live)"], ["Coldplay"], 295, live) >= LyricsSearch.ConfidentScore);
+        Assert.True(search.NoVocals(new Track { Title = "周杰伦 - 晴天 / inst" + site, Artist = "" }));
+    }
+
     [Fact]
     public void AHostileTitleIsReadQuickly()
     {
