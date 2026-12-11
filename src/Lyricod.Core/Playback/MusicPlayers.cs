@@ -11,6 +11,9 @@ public static class MusicPlayers
         "YesPlayMusic.exe", "Cider.exe",
     ];
 
+    // Players that give Windows a name of their own instead of their file's (LX Music as installed, Folia).
+    static readonly string[] AppIds = ["cn.toside.music.desktop", "top.izuna.foliamajor"];
+
     static readonly string[] PackagePrefixes =
     [
         "AppleInc.AppleMusicWin_", "Microsoft.ZuneMusic_", "SpotifyAB.SpotifyMusic_",
@@ -30,7 +33,7 @@ public static class MusicPlayers
     public static bool IsMusicPlayer(string? appId)
     {
         if (string.IsNullOrWhiteSpace(appId)) return false;
-        if (PackagePrefixes.Any(prefix => appId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))) return true;
+        if (AppIds.Contains(appId, StringComparer.OrdinalIgnoreCase) || PackagePrefixes.Any(prefix => appId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))) return true;
         // Windows paths also work when Core runs on another OS.
         var name = appId.Replace('\\', '/').Split('/')[^1];
         return Executables.Contains(name, StringComparer.OrdinalIgnoreCase);

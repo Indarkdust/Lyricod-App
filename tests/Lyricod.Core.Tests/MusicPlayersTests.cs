@@ -10,6 +10,8 @@ public class MusicPlayersTests
     [InlineData("AppleInc.AppleMusicWin_nzyj5cx40ttqa!App")]
     [InlineData("microsoft.zunemusic_8wekyb3d8bbwe!Microsoft.ZuneMusic")]
     [InlineData("Amazon Music.exe")]
+    [InlineData("cn.toside.music.desktop")]
+    [InlineData("top.izuna.foliamajor")]
     public void RecognizesMusicPlayers(string appId) => Assert.True(MusicPlayers.IsMusicPlayer(appId));
 
     [Theory]
@@ -23,6 +25,7 @@ public class MusicPlayersTests
     [InlineData("Spotify.exe.backup")]
     [InlineData("AppleInc.AppleMusicWinFake_123!App")]
     [InlineData(@"C:\Spotify.exe\video.exe")]
+    [InlineData("cn.toside.music.desktop.other")]
     public void EverythingElseNeedsEvidence(string? appId) => Assert.False(MusicPlayers.IsMusicPlayer(appId));
 }
 
