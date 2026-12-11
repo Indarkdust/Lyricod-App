@@ -230,14 +230,19 @@ public static partial class LyricParser
     /// Word-timed lines set in the lines their translation was written for (<paramref name="lrc"/>, the same song
     /// line by line), where the two divide a line differently. Lines that together are one of its lines become one
     /// line, so the translation stands under all it translates; a line that is several of its lines is marked to
-    /// take each one's translation. A line that reads as one of its lines is marked with that one's start, though
-    /// the two time it differently or a credit starts nearer. Only where the texts are the same, spaces and
-    /// punctuation aside: other lines stay, and go by time.
+    /// take each one's translation. A line that reads as one of its lines, alone or joined, is marked with that
+    /// one's start, though the two time it differently or a credit starts nearer. Where the texts are the same,
+    /// spaces and punctuation aside; lines also join where only a bracketed part, or fewer than one letter in ten,
+    /// keeps them apart. Other lines stay, and go by time.
     /// </summary>
     internal static List<LyricLine> FollowLines(List<LyricLine> lines, string lrc)
     {
-        var theirs = ParseLrcEntries(lrc).Select(e => (e.Time, Letters: Letters(EnhancedTag().Replace(e.Text, "")))).Where(e => e.Letters.Length > 0).ToList();
+        var entries = ParseLrcEntries(lrc).Select(e => (e.Time, Text: EnhancedTag().Replace(e.Text, ""))).Where(e => Letters(e.Text).Length > 0).ToList();
+        var theirs = entries.Select(e => (e.Time, Letters: Letters(e.Text))).ToList();
         var letters = lines.Select(l => l.IsCredit ? "" : Letters(l.Text)).ToList();
+        // Without what stands in brackets: a backing vocal that only one of the two writes down.
+        var theirBare = entries.Select(e => Letters(Bracketed().Replace(e.Text, ""))).ToList();
+        var bare = lines.Select(l => l.IsCredit ? "" : Letters(Bracketed().Replace(l.Text, ""))).ToList();
         // For each line: how many lines from it on become one, and where the lines of theirs it is start.
         var count = new int[lines.Count];
         var starts = new List<double>?[lines.Count];
@@ -250,23 +255,38 @@ public static partial class LyricParser
         // (a short line sung again, written once by one of the two).
         bool Own(int line, int their) => line < lines.Count && their < theirs.Count && NearestStart(lines, theirs[their].Time) is int at && at == line && letters[line].Length > 0
             && (letters[line].StartsWith(theirs[their].Letters, StringComparison.Ordinal) || theirs[their].Letters.StartsWith(letters[line], StringComparison.Ordinal));
+        // Whether the line after k can be part of the line of theirs at i, with those before it.
+        bool Goes(int k, int i) => k + 1 < lines.Count && count[k + 1] == 0 && Follows(lines[k], lines[k + 1]) && !Own(k + 1, i + 1);
+        // How many lines from j on make up their line exactly, as the two are given; 0 when they don't.
+        int Whole(int i, int j, List<string> ours, string want)
+        {
+            string have = ours[j];
+            if (have.Length == 0 || have.Length >= want.Length || !want.StartsWith(have, StringComparison.Ordinal)) return 0;
+            int k = j;
+            while (have.Length < want.Length && Goes(k, i) && ours[k + 1].Length > 0 && want.AsSpan(have.Length).StartsWith(ours[k + 1], StringComparison.Ordinal))
+                have += ours[++k];
+            return have == want ? k - j + 1 : 0;
+        }
+        // How many lines from j on, four at most, read most like their line, when fewer than one letter in ten
+        // differs: the two spell a word differently, or one drops a short one. More like it than this line alone,
+        // and than the rest without this line: a short line before theirs ("So", a singer's name) is not part of it.
+        int Nearly(int i, int j)
+        {
+            string want = theirs[i].Letters, have = letters[j];
+            int best = 0, least = Edits(have, want), length = 0;
+            for (int k = j; k - j < 3 && Goes(k, i) && letters[k + 1].Length > 0;)
+            {
+                have += letters[++k];
+                if (Edits(have, want) is var edits && edits < least) (best, least, length) = (k - j + 1, edits, have.Length);
+            }
+            if (best == 0 || least * 10 >= Math.Max(length, want.Length)) return 0;
+            return Edits(string.Concat(letters.Skip(j + 1).Take(best - 1)), want) > least ? best : 0;
+        }
         for (int i = 0; i < theirs.Count; i++)
         {
             if (NearestStart(lines, theirs[i].Time) is not int j || count[j] != 0 || starts[j] != null || letters[j].Length == 0 || letters[j] == theirs[i].Letters) continue;
             string want = theirs[i].Letters, have = letters[j];
-            if (want.StartsWith(have, StringComparison.Ordinal))
-            {
-                // Their line goes on past this one: with the lines after it, if they make it up exactly.
-                int k = j;
-                while (have.Length < want.Length && k + 1 < lines.Count && count[k + 1] == 0 && letters[k + 1].Length > 0
-                    && Follows(lines[k], lines[k + 1]) && want.AsSpan(have.Length).StartsWith(letters[k + 1], StringComparison.Ordinal) && !Own(k + 1, i + 1))
-                    have += letters[++k];
-                if (have != want) continue;
-                count[j] = k - j + 1;
-                placed[i] = true;
-                for (int q = j + 1; q <= k; q++) count[q] = -1;
-            }
-            else if (have.StartsWith(want, StringComparison.Ordinal))
+            if (have.StartsWith(want, StringComparison.Ordinal))
             {
                 // This line goes on past theirs: it is their next lines too, if they make it up exactly.
                 int m = i;
@@ -276,7 +296,17 @@ public static partial class LyricParser
                 starts[j] = [.. theirs[i..(m + 1)].Select(t => t.Time)];
                 for (int q = i; q <= m; q++) placed[q] = true;
                 i = m;
+                continue;
             }
+            // Their line goes on past this one: with the lines after it, if they make it up.
+            int n = Whole(i, j, letters, want);
+            if (n == 0) n = Nearly(i, j);
+            if (n == 0) n = Whole(i, j, bare, theirBare[i]);
+            if (n == 0) continue;
+            count[j] = n;
+            starts[j] = [theirs[i].Time];
+            placed[i] = true;
+            for (int q = j + 1; q < j + n; q++) count[q] = -1;
         }
         // A line of theirs left over is the line that reads the same and is sung, or about to be, as it starts: the
         // two time the line differently, or a credit starts nearer.
@@ -296,8 +326,8 @@ public static partial class LyricParser
         for (int j = 0; j < lines.Count; j++)
         {
             if (count[j] < 0) continue;
-            if (count[j] > 1) result.Add(Joined(lines.GetRange(j, count[j])));
-            else result.Add(starts[j] is { } s ? lines[j] with { Theirs = s } : lines[j]);
+            var line = count[j] > 1 ? Joined(lines.GetRange(j, count[j])) : lines[j];
+            result.Add(starts[j] is { } s ? line with { Theirs = s } : line);
         }
         return result;
     }
@@ -305,6 +335,23 @@ public static partial class LyricParser
     /// <summary>A text's letters and digits, as one compares two transcriptions of a line.</summary>
     static string Letters(string text) =>
         string.Concat(text.Normalize(System.Text.NormalizationForm.FormKC).Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant));
+
+    [GeneratedRegex(@"[(（][^()（）]*[)）]")]
+    private static partial Regex Bracketed();
+
+    /// <summary>How many letters to change, add or drop to make one text the other.</summary>
+    static int Edits(string a, string b)
+    {
+        int[] before = new int[b.Length + 1], row = new int[b.Length + 1];
+        for (int j = 0; j <= b.Length; j++) before[j] = j;
+        for (int i = 1; i <= a.Length; i++)
+        {
+            row[0] = i;
+            for (int j = 1; j <= b.Length; j++) row[j] = Math.Min(Math.Min(before[j], row[j - 1]) + 1, before[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+            (before, row) = (row, before);
+        }
+        return before[b.Length];
+    }
 
     /// <summary>Whether <paramref name="next"/> is sung after <paramref name="line"/>, not over it: joined, their words stay in order.</summary>
     static bool Follows(LyricLine line, LyricLine next) => next.Start >= (line.Words is { Count: > 0 } w ? w[^1].Start : line.Start);

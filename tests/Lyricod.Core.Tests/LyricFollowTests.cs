@@ -45,6 +45,96 @@ public class LyricFollowTests
         Assert.Equal(["译文", null, "下一行"], l.Lines.Select(x => x.Translation));
     }
 
+    // milet「Anytime Anywhere」: QQ Music's two lines, one line to NetEase.
+    const string Anytime = """
+        [182330,900]だ(182330,300)か(182630,300)ら(182930,300)
+        [183240,4000]あなた(183240,800)と(184040,400)また(184440,800)巡り(185240,800)逢ったら(186040,1200)
+        [211640,2900]その(211640,500)涙(212140,500)だって(212640,900)大丈夫(213540,1000)
+        [214620,3000]きっと(214620,800)夜(215420,500)が(215920,300)明ける(216220,900)よ(217120,500)
+        """;
+
+    [Theory]
+    [InlineData("(Anytime anywhere yah)")]
+    [InlineData("（Anytime anywhere yah）")]
+    public void LinesJoinThoughOnlyTheirsWritesTheBackingVocal(string vocal)
+    {
+        var l = Merged(Anytime, $"[03:01.97]だから\n[03:03.20]あなたとまた巡り逢ったら\n[03:31.33]その涙だって大丈夫、きっと夜が明けるよ {vocal}",
+            "[03:01.97]所以\n[03:03.20]倘若还能再次相遇\n[03:31.33]即使现在泪流不止 长夜也终将会破晓");
+        Assert.Equal(["だから", "あなたとまた巡り逢ったら", "その涙だって大丈夫 きっと夜が明けるよ"], l.Lines.Select(x => x.Text));
+        Assert.Equal(["所以", "倘若还能再次相遇", "即使现在泪流不止 长夜也终将会破晓"], l.Lines.Select(x => x.Translation));
+    }
+
+    [Fact]
+    public void LinesJoinThoughTheTwoSpellAWordDifferently()
+    {
+        // 巡りあったら to one, 巡り逢ったら to the other: one letter of fifteen.
+        var l = Merged(Anytime, "[03:01.97]だからあなたとまた巡りあったら\n[03:31.64]その涙だって大丈夫\n[03:34.62]きっと夜が明けるよ", "[03:01.97]所以 倘若还能 再次相遇\n[03:31.64]即使现在泪流不止\n[03:34.62]长夜也终将会破晓");
+        Assert.Equal(["だから あなたとまた巡り逢ったら", "その涙だって大丈夫", "きっと夜が明けるよ"], l.Lines.Select(x => x.Text));
+        Assert.Equal(["所以 倘若还能 再次相遇", "即使现在泪流不止", "长夜也终将会破晓"], l.Lines.Select(x => x.Translation));
+    }
+
+    [Theory]
+    [InlineData("あいうえおかきくけこさ", 1)]
+    [InlineData("あいうえおかきくけこ", 2)]
+    public void OneLetterInTenApartIsTooFarToJoin(string theirs, int lines)
+    {
+        // Ours ends in another letter than theirs: one of eleven joins, one of ten does not.
+        var ours = theirs[5..^1] + "ん";
+        var l = Merged($"[1000,2000]あいうえお(1000,2000)\n[3000,2000]{ours}(3000,2000)", $"[00:01.00]{theirs}", "[00:01.00]译文");
+        Assert.Equal(lines, l.Lines.Count);
+    }
+
+    [Fact]
+    public void ALineThatAloneReadsAsMuchLikeTheirsTakesNoOther()
+    {
+        // One letter short of theirs alone, one letter off with the line after it: near enough, but no more alike.
+        const string line = "いろはにほへとちりぬるをわかよたれそつねならむうゐのおくやまけ";
+        var l = Merged($"[1000,2000]{line}(1000,2000)\n[3000,2000]次(3000,2000)", $"[00:01.00]{line}こ", "[00:01.00]译文");
+        Assert.Equal(["译文", null], l.Lines.Select(x => x.Translation));
+    }
+
+    [Fact]
+    public void AShortLineBeforeTheirsIsNotPartOfIt()
+    {
+        // "So" starts nearest their second line and adds two letters to its twenty-three: the rest reads as theirs without it.
+        const string qrc = "[160150,500]So(160150,500)\n[160800,2500]That's (160800,500)why (161300,400)I (161700,200)wanna (161900,400)call (162300,400)you (162700,300)my(163000,300)";
+        var l = Merged(qrc, "[02:39.50]So\n[02:40.10]That's why I wanna call you my", "[02:39.50]所以\n[02:40.10]这就是为何想称呼你为");
+        Assert.Equal([("So", "所以"), ("That's why I wanna call you my", "这就是为何想称呼你为")], l.Lines.Select(x => (x.Text, x.Translation)));
+    }
+
+    [Fact]
+    public void AJoinedLineTakesTheTranslationWrittenForIt()
+    {
+        // The line before theirs has no line of ours and starts within a second: its translation came first and took the place.
+        var exact = Merged("[268220,1500]昔みたいに(268220,1500)\n[270010,900]Miss (270010,400)you(270410,500)", "[04:27.70]なんだもん\n[04:28.70]昔みたいに　Miss you", "[04:27.70]什么嘛\n[04:28.70]一如既往地 Miss you");
+        Assert.Equal(("昔みたいに Miss you", "一如既往地 Miss you"), (exact.Lines[0].Text, exact.Lines[0].Translation));
+        var nearly = Merged("[132460,800]Let's (132460,300)get (132760,200)drink(132960,300)\n[133320,1000]You (133320,200)and (133520,200)me (133720,200)together(133920,400)",
+            "[02:11.63]shots in sink\n[02:12.72]Let's get drunk you and me together", "[02:11.63]烈酒入喉\n[02:12.72]让我们醉饮你我相伴");
+        Assert.Equal(("Let's get drink You and me together", "让我们醉饮你我相伴"), (nearly.Lines[0].Text, nearly.Lines[0].Translation));
+    }
+
+    [Fact]
+    public void ABackingVocalSungAsItsOwnLineJoinsWithItsLine()
+    {
+        // Theirs writes it in brackets at the line's end; all three are the line, read nearly alike.
+        const string qrc = """
+            [125410,2000]Que (125410,300)si (125710,300)esto (126010,300)es (126310,300)para (126610,300)siempre(126910,500)
+            [127500,1200]No (127500,400)sabemos(127900,800)
+            [128800,1500]No-no-no-no-no(128800,1500)
+            """;
+        var l = Merged(qrc, "[02:05.09]Que si esto es para siempre, no sabemos (No, no, no, no)", "[02:05.09]这是永恒吗？我们不知道(不知道啊)");
+        Assert.Equal("Que si esto es para siempre No sabemos No-no-no-no-no", Assert.Single(l.Lines).Text);
+    }
+
+    [Fact]
+    public void ALineOfOursIsNotSeveralOfTheirsForItsBrackets()
+    {
+        // Without the brackets the first line would read as both of theirs, and take the second line's translation.
+        const string qrc = "[4070,4000]Yeah (4070,500)haha (4570,500)(정이 (5070,500)없다)(5570,500)모여!(7500,500)\n[9260,700](죽이는 (9260,300)노래)(9560,400)";
+        var l = Merged(qrc, "[00:03.73]Yeah haha (정이 없다)\n[00:08.33]모여! (죽이는 노래)", "[00:03.73]没错 哈哈 (没有人情味)\n[00:08.33]相聚于此 (绝妙的歌曲)");
+        Assert.Equal(["没错 哈哈 (没有人情味)", "相聚于此 (绝妙的歌曲)"], l.Lines.Select(x => x.Translation));
+    }
+
     [Fact]
     public void ALineSungOverTheOneBeforeStays()
     {
