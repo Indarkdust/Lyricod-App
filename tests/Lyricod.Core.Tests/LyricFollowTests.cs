@@ -383,6 +383,16 @@ public class LyricFollowTests
         Assert.Equal(["甲", "乙", "丙"], l.Lines.Select(x => x.Translation));
     }
 
+    [Theory]
+    [InlineData("[00:08.10]", "世界")]
+    [InlineData("[00:07.90]", null)]
+    public void ACopyOverTwoSecondsAheadIsNotTheLines(string at, string? expected)
+    {
+        const string yrc = "[4000,2000](4000,2000,0)Hello\n[10000,2000](10000,2000,0)World";
+        var l = Netease(yrc, $"[00:04.00]Hello\n{at}World", $"[00:04.00]你好\n{at}世界");
+        Assert.Equal(["你好", expected], l.Lines.Select(x => x.Translation));
+    }
+
     [Fact]
     public void ALineThatReadsTheSameButIsSungElsewhereIsNotTheirs()
     {

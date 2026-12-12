@@ -308,9 +308,9 @@ public static partial class LyricParser
             placed[i] = true;
             for (int q = j + 1; q < j + n; q++) count[q] = -1;
         }
-        // A line of theirs left over is the line that reads the same and is sung as it starts, or within two seconds
-        // of it: the two time the line differently, or a credit starts nearer. Further ahead, the words are more
-        // often those of another time they are sung.
+        // A line of theirs left over is the line that reads the same and is sung as it starts, or begins within two
+        // seconds after: the two time the line differently, or a credit starts nearer. Further ahead, the words are
+        // more often those of another time they are sung.
         for (int i = 0; i < theirs.Count; i++)
         {
             if (placed[i]) continue;
