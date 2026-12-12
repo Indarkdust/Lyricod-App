@@ -366,6 +366,24 @@ public class LyricFollowTests
     }
 
     [Fact]
+    public void ALineWhoseLineTimedCopyStartsOverASecondEarlyKeepsItsTranslation()
+    {
+        // milet「The Love We've Made」: NetEase's line-timed lyrics start the line 1.25 s before its words do.
+        const string yrc = "[69280,5500](69280,5500,0)Let me hold you\n[76210,4000](76210,4000,0)This is the love that we've made\n[81730,3000](81730,3000,0)Stay";
+        var l = Netease(yrc, "[01:08.69]Let me hold you\n[01:14.96]This is the love that we've made\n[01:20.90]Stay", "[01:08.69]让我抱紧你\n[01:14.96]是我和你的爱\n[01:20.90]留下");
+        Assert.Equal(["让我抱紧你", "是我和你的爱", "留下"], l.Lines.Select(x => x.Translation));
+    }
+
+    [Fact]
+    public void LinesSungAgainWhoseCopiesStartEarlyTakeTheirOwnTranslations()
+    {
+        // Each of theirs starts 1.8 s early, inside the line before: the first is still the first line's.
+        const string yrc = "[10000,6000](10000,6000,0)Work\n[16000,6000](16000,6000,0)Work\n[22000,6000](22000,6000,0)Work";
+        var l = Netease(yrc, "[00:08.20]Work\n[00:14.20]Work\n[00:20.20]Work", "[00:08.20]甲\n[00:14.20]乙\n[00:20.20]丙");
+        Assert.Equal(["甲", "乙", "丙"], l.Lines.Select(x => x.Translation));
+    }
+
+    [Fact]
     public void ALineThatReadsTheSameButIsSungElsewhereIsNotTheirs()
     {
         // The same words, ten seconds on: another line, and the translation is not carried to it.
