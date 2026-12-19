@@ -16,10 +16,10 @@
   <data name="LyricsHeader" xml:space="preserve"><value>Lyrics</value></data>
   <data name="NetEase" xml:space="preserve"><value>NetEase Cloud Music</value></data>
   <data name="QQMusic" xml:space="preserve"><value>QQ Music</value></data>
-  <data name="SourceDetail" xml:space="preserve"><value>Lyrics, translations and word-by-word timing.</value></data>
+  <data name="SourceDetail" xml:space="preserve"><value>Lyrics, translations, pronunciation and word-by-word timing.</value></data>
   <data name="LyricsHelperDetail" xml:space="preserve"><value>QQ Music word-by-word lyrics are decrypted with code ported from Lyrics Helper, licensed under the Apache License 2.0.</value></data>
   <data name="LrclibDetail" xml:space="preserve"><value>Open, community-maintained synced lyrics.</value></data>
-  <data name="AmllDetail" xml:space="preserve"><value>Community-made word-by-word timing, translations and romanisation, under CC0. Lyricod downloads its list of songs and looks songs up on your PC.</value></data>
+  <data name="AmllDetail" xml:space="preserve"><value>Community-made word-by-word timing, translations and pronunciation, under CC0. Lyricod downloads its song list and looks songs up on your PC.</value></data>
   <data name="LyricsRights" xml:space="preserve"><value>Lyrics are the property of their respective copyright holders and are shown for personal use only.</value></data>
   <data name="FontHeader" xml:space="preserve"><value>Fonts</value></data>
   <data name="MiSansName" xml:space="preserve"><value>MiSans by Xiaomi</value></data>
@@ -50,7 +50,7 @@
   <data name="NeteaseSyncTitle" xml:space="preserve"><value>NetEase Cloud Music lyrics sync</value></data>
   <data name="NeteaseSyncDetail" xml:space="preserve"><value>Keep lyrics in sync after pausing or seeking in NetEase Cloud Music.</value></data>
   <data name="NeteaseSyncWhat" xml:space="preserve"><value>What gets installed</value></data>
-  <data name="NeteaseSyncWhatDetail" xml:space="preserve"><value>Lyricod downloads an installer for BetterNCM 1.3.4 and the latest InfLink-rs, both developed by third parties. Together, they allow NetEase Cloud Music to report its playback position. Downloaded files are verified before installation.</value></data>
+  <data name="NeteaseSyncWhatDetail" xml:space="preserve"><value>Lyricod downloads a setup tool that installs BetterNCM 1.3.4 and the latest InfLink-rs, both developed by third parties. Together, they allow NetEase Cloud Music to report its playback position. Downloaded files are verified before installation.</value></data>
   <data name="NeteaseSyncLearnMore" xml:space="preserve"><value>Learn more</value></data>
   <data name="NeteaseSyncManual" xml:space="preserve"><value>Set up manually</value></data>
   <data name="NeteaseSyncBefore" xml:space="preserve"><value>Before installing</value></data>
@@ -66,12 +66,14 @@
   <data name="NeteaseSyncInstall" xml:space="preserve"><value>Install</value></data>
   <data name="NeteaseSyncUpdate" xml:space="preserve"><value>Update</value></data>
   <data name="NeteaseSyncRemove" xml:space="preserve"><value>Remove</value></data>
-  <data name="NeteaseSyncDownloading" xml:space="preserve"><value>Downloading installer…</value></data>
+  <data name="NeteaseSyncDownloading" xml:space="preserve"><value>Downloading setup tool…</value></data>
   <data name="NeteaseSyncWaiting" xml:space="preserve"><value>Confirm the Windows administrator permission prompt to continue…</value></data>
+  <data name="NeteaseSyncInstalling" xml:space="preserve"><value>Installing…</value></data>
+  <data name="NeteaseSyncRemoving" xml:space="preserve"><value>Removing…</value></data>
   <data name="NeteaseSyncDone" xml:space="preserve"><value>Installation complete. Play a song in NetEase Cloud Music to check that the lyrics stay in sync.</value></data>
   <data name="NeteaseSyncRemoved" xml:space="preserve"><value>Removed.</value></data>
   <data name="NeteaseSyncCancelled" xml:space="preserve"><value>Cancelled.</value></data>
-  <data name="NeteaseSyncCouldntDownload" xml:space="preserve"><value>Couldn't download the installer. Check your connection and try again.</value></data>
+  <data name="NeteaseSyncCouldntDownload" xml:space="preserve"><value>Couldn't download the setup tool. Check your connection and try again.</value></data>
   <data name="NeteaseSyncFailed" xml:space="preserve"><value>Couldn't complete the operation: {0}</value></data>
   <data name="NeteaseSyncFailedPlain" xml:space="preserve"><value>Couldn't complete the operation.</value></data>
   <data name="ShowDesktopLyrics" xml:space="preserve"><value>Show desktop lyrics</value></data>
@@ -102,7 +104,7 @@
   <data name="MoveIsland" xml:space="preserve"><value>Move</value></data>
   <data name="MoveIslandByPlayerDetail" xml:space="preserve"><value>To move the island, hold its open mini player for a moment, then drag.</value></data>
   <data name="MoveIslandByHandleDetail" xml:space="preserve"><value>To move the island, rest the pointer on it, then drag the handle that appears.</value></data>
-  <data name="MoveIslandByButtonDetail" xml:space="preserve"><value>To move the island, press Move, then drag it.</value></data>
+  <data name="MoveIslandByButtonDetail" xml:space="preserve"><value>To move the island, click Move, then drag it.</value></data>
   <data name="ResetIslandPosition" xml:space="preserve"><value>Reset to top centre</value></data>
   <data name="FoldFloating" xml:space="preserve"><value>Floating options</value></data>
   <data name="FoldGlass" xml:space="preserve"><value>Lyricod Glass options</value></data>
@@ -164,7 +166,7 @@
   <data name="AccentAllDetail" xml:space="preserve"><value>Unsung lyrics, translations, song info and other text follow the accent colour too.</value></data>
   <data name="Open" xml:space="preserve"><value>Open</value></data>
   <data name="LyricsWindowLabel" xml:space="preserve"><value>Lyrics window</value></data>
-  <data name="LyricsWindowDetail" xml:space="preserve"><value>Shows the full lyrics. Press F11 for full screen or Space to play or pause.</value></data>
+  <data name="LyricsWindowDetail" xml:space="preserve"><value>Shows the full lyrics. Press F11 for full screen, Space to play or pause, or Left and Right to seek.</value></data>
   <data name="BackgroundLabel" xml:space="preserve"><value>Background</value></data>
   <data name="BackgroundArtwork" xml:space="preserve"><value>Moving album art</value></data>
   <data name="BackgroundColour" xml:space="preserve"><value>Album colour</value></data>
@@ -203,12 +205,12 @@
   <data name="RomajiByWord" xml:space="preserve"><value>Romaji by word</value></data>
   <data name="RomajiByWordDetail" xml:space="preserve"><value>Spaces Japanese romaji by word instead of by syllable. Needs Japanese added in Windows language settings; some words may still be split.</value></data>
   <data name="SmoothSweep" xml:space="preserve"><value>Smooth sweep</value></data>
-  <data name="SmoothSweepDetail" xml:space="preserve"><value>Keeps the sung colour moving evenly when a long note is followed by quick ones, instead of crawling and then rushing. Quick words may light up slightly early, and the colour's edge is softer.</value></data>
+  <data name="SmoothSweepDetail" xml:space="preserve"><value>Keeps the sung colour moving evenly when a long note is followed by quick ones. Quick words may light up slightly early, and the colour's edge is softer.</value></data>
   <data name="ShowCredits" xml:space="preserve"><value>Show credits</value></data>
   <data name="PronunciationNote" xml:space="preserve"><value>Japanese uses romaji from the lyrics source when available. Otherwise, Windows may generate it, although some kanji may be read incorrectly. Desktop lyrics, Lyricod Island and the lyrics window each have their own translation and pronunciation settings.</value></data>
-  <data name="PronunciationNoteNoReader" xml:space="preserve"><value>Japanese uses romaji from the lyrics source when available. To have Lyricod generate it when the source has none, add Japanese in Windows Settings › Time &amp; language › Language &amp; region. Desktop lyrics, Lyricod Island and the lyrics window each have their own translation and pronunciation settings.</value></data>
+  <data name="PronunciationNoteNoReader" xml:space="preserve"><value>Japanese uses romaji from the lyrics source when available. To have Lyricod generate it when the source has none, add Japanese in Windows Settings › Time &amp; language › Language &amp; region, then restart Lyricod. Desktop lyrics, Lyricod Island and the lyrics window each have their own translation and pronunciation settings.</value></data>
   <data name="LookUpOtherPlayers" xml:space="preserve"><value>Look up lyrics for browsers and other apps</value></data>
-  <data name="LookUpOtherPlayersDetail" xml:space="preserve"><value>Also looks for songs played in browsers and other apps. Lyricod sends the media title and artist or channel to NetEase Cloud Music, QQ Music and LRCLIB for matching. Turn off to search only music players, and the one you chose under Follow unless it's a browser.</value></data>
+  <data name="LookUpOtherPlayersDetail" xml:space="preserve"><value>Also looks for songs played in browsers and other apps. Lyricod sends the media title and artist or channel to NetEase Cloud Music, QQ Music and LRCLIB for matching. Turn off to search only music players, and the one you chose under Follow in Settings › General, unless it's a browser.</value></data>
   <data name="SourcesHeading" xml:space="preserve"><value>Sources</value></data>
   <data name="CurrentSong" xml:space="preserve"><value>Current song</value></data>
   <data name="SearchAgain" xml:space="preserve"><value>Search again</value></data>
@@ -265,7 +267,7 @@
   <data name="LyricsEarlierBy" xml:space="preserve"><value>Lyrics {0} s earlier</value></data>
   <data name="LyricsLaterBy" xml:space="preserve"><value>Lyrics {0} s later</value></data>
   <data name="MatchesTheSong" xml:space="preserve"><value>No adjustment</value></data>
-  <data name="AnimationLabel" xml:space="preserve"><value>Animation</value></data>
+  <data name="AnimationLabel" xml:space="preserve"><value>Audio bar animation</value></data>
   <data name="AnimationDetail" xml:space="preserve"><value>Sets the frame rate of the island's audio bars. Higher rates are usually smoother but may use more power.</value></data>
   <data name="FrameRateLow" xml:space="preserve"><value>Battery saver (15 fps)</value></data>
   <data name="FrameRateBalanced" xml:space="preserve"><value>Balanced (30 fps)</value></data>
@@ -276,24 +278,24 @@
   <data name="RestartToApply" xml:space="preserve"><value>Lyricod needs to restart to apply this change.</value></data>
   <data name="FollowLabel" xml:space="preserve"><value>Follow</value></data>
   <data name="FollowAuto" xml:space="preserve"><value>Whichever is playing</value></data>
-  <data name="FollowDetail" xml:space="preserve"><value>Players appear here after they've played a song. Choose yours to keep the island and desktop lyrics showing on songs without lyrics (not for browsers). While it's open, other players are ignored.</value></data>
+  <data name="FollowDetail" xml:space="preserve"><value>Lyricod follows only the player you choose while it's open, and treats it as a music player: the island and desktop lyrics show on songs without lyrics too (not for browsers). Not listed? Play a song in it first.</value></data>
   <data name="OpenPlayerAtStart" xml:space="preserve"><value>Open the music player when Lyricod starts</value></data>
-  <data name="OpenPlayerAtStartDetail" xml:space="preserve"><value>Opens the player you last listened with when you start Lyricod yourself. Not when Lyricod starts with Windows, and not if the player is already running.</value></data>
+  <data name="OpenPlayerAtStartDetail" xml:space="preserve"><value>Opens the player you last listened with, only when you start Lyricod yourself.</value></data>
   <data name="OpenPlayer" xml:space="preserve"><value>Open {0}</value></data>
   <data name="HoverHide" xml:space="preserve"><value>Hide temporarily to access what's underneath</value></data>
   <data name="AudioBars" xml:space="preserve"><value>Audio bars follow the music</value></data>
-  <data name="AudioBarsDetail" xml:space="preserve"><value>Uses audio information from the current player for animation. No audio is recorded or uploaded.</value></data>
+  <data name="AudioBarsDetail" xml:space="preserve"><value>Uses audio information from the current player for animation. No audio is recorded or uploaded. On Windows 10, the bars play a preset animation.</value></data>
   <data name="HideWhenPaused" xml:space="preserve"><value>Hide when paused</value></data>
   <data name="HideWhenPausedDetail" xml:space="preserve"><value>The island fades out shortly after playback pauses and comes back when it resumes.</value></data>
   <data name="ForceOnTop" xml:space="preserve"><value>Force always on top</value></data>
-  <data name="IslandForceOnTopDetail" xml:space="preserve"><value>Some games keep their own window above everything, which covers the island. With this on, the island goes above the game too. A game in exclusive full screen can't be covered.</value></data>
-  <data name="DesktopForceOnTopDetail" xml:space="preserve"><value>Some games keep their own window above everything, which covers the desktop lyrics. With this on, the lyrics go above the game too. A game in exclusive full screen can't be covered.</value></data>
+  <data name="IslandForceOnTopDetail" xml:space="preserve"><value>Shows the island above other always-on-top windows, except apps in exclusive full screen.</value></data>
+  <data name="DesktopForceOnTopDetail" xml:space="preserve"><value>Shows the desktop lyrics above other always-on-top windows, except apps in exclusive full screen.</value></data>
   <data name="StyleHeading" xml:space="preserve"><value>Style</value></data>
   <data name="IslandBehaviourHeading" xml:space="preserve"><value>Position and behaviour</value></data>
   <data name="IslandSize" xml:space="preserve"><value>Size</value></data>
   <data name="SizeExtraLarge" xml:space="preserve"><value>Extra large</value></data>
   <data name="IslandMaxWidth" xml:space="preserve"><value>Maximum width</value></data>
-  <data name="IslandMaxWidthDetail" xml:space="preserve"><value>Long lines are split into segments so the island doesn't become too wide.</value></data>
+  <data name="IslandMaxWidthDetail" xml:space="preserve"><value>Longer lines are shown in segments.</value></data>
   <data name="IslandWidthNarrow" xml:space="preserve"><value>Narrow</value></data>
   <data name="IslandWidthStandard" xml:space="preserve"><value>Standard</value></data>
   <data name="IslandWidthWide" xml:space="preserve"><value>Wide</value></data>
@@ -401,4 +403,5 @@
   <data name="CheckFailedServer" xml:space="preserve"><value>GitHub didn't respond as expected. Try again later, or open the release page.</value></data>
   <data name="OpenReleasePage" xml:space="preserve"><value>Open release page</value></data>
   <data name="NotASong" xml:space="preserve"><value>This might not be a song, so no lyrics are shown.</value></data>
+  <data name="LookupOff" xml:space="preserve"><value>Lyrics lookup is off for browsers and other apps.</value></data>
 </root>

@@ -376,7 +376,7 @@ public sealed partial class SettingsWindow
             Toggle(nameof(Settings.LookUpOtherPlayers), () => _settings.LookUpOtherPlayers, v => _settings.LookUpOtherPlayers = v));
         var status = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var title = new TextBlock { TextAlignment = TextAlignment.Right, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 220 };
-        var kind = new TextBlock { Style = Style("Detail"), TextAlignment = TextAlignment.Right };
+        var kind = new TextBlock { Style = Style("Detail"), TextAlignment = TextAlignment.Right, TextWrapping = TextWrapping.Wrap, MaxWidth = 220 };
         status.Children.Add(title);
         status.Children.Add(kind);
         var again = new Button { Content = L.Get("SearchAgain") };
@@ -410,6 +410,7 @@ public sealed partial class SettingsWindow
     {
         if (_model.Track == null) return "—";
         if (_model.IsSearching) return L.Get("Searching");
+        if (_model.IsNotSong) return L.Get(_model.NotSongKey);
         if (_model.Lyrics is not { } l) return L.Get("NoLyrics");
         var kind = !l.IsSynced ? L.Get("KindPlain") : l.IsWordSynced ? L.Get("KindWords") : L.Get("KindLines");
         return $"{L.Source(l.Source)} · {kind}";

@@ -1,6 +1,6 @@
 namespace Lyricod.Core;
 
-public enum NeteaseStage { Downloading, WaitingForPermission }
+public enum NeteaseStage { Downloading, WaitingForPermission, Working }
 
 public enum NeteaseResult { Done, Cancelled, CouldntDownload, Failed }
 

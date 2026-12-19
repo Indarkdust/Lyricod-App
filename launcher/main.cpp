@@ -34,8 +34,9 @@ static std::wstring SystemMessage(DWORD error)
 static int ShowError(DWORD error)
 {
     std::wstring message =
-        L"Could not start Lyricod. Extract the whole zip and keep the app folder next to this Lyricod.exe.\n\n"
-        L"无法启动 Lyricod。请解压整个 zip 文件，并将 app 文件夹保留在此 Lyricod.exe 旁边。\n\n";
+        L"Couldn't start Lyricod. If this is the portable version, extract the whole zip and keep the app folder next to this Lyricod.exe. "
+        L"If you installed it, install it again.\n\n"
+        L"无法启动 Lyricod。便携版请解压整个 zip 文件，并将 app 文件夹保留在此 Lyricod.exe 旁边；安装版请重新安装。\n\n";
     message += SystemMessage(error);
     MessageBoxW(nullptr, message.c_str(), L"Lyricod", MB_OK | MB_ICONERROR);
     return 1;
@@ -46,7 +47,7 @@ static void ShowUpdateError(DWORD error)
 {
     std::wstring message =
         L"Lyricod couldn't finish updating, so it was left as it was. You can update it from the release page instead.\n\n"
-        L"Lyricod 未能完成更新，已保持原样。你也可以从发布页面下载新版本。\n\n";
+        L"Lyricod 未能完成更新，已保持原样。你可以前往发布页面下载新版本。\n\n";
     message += SystemMessage(error);
     MessageBoxW(nullptr, message.c_str(), L"Lyricod", MB_OK | MB_ICONWARNING);
 }

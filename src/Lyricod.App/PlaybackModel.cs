@@ -30,6 +30,8 @@ public sealed partial class PlaybackModel
     SongState Recognition => SongRecognition.Classify(Kind, LyricsPinned, IsSearching, _allLyrics != null);
     public bool IsSong => Track != null && Recognition == SongState.Song;
     public bool IsNotSong => Track != null && Recognition == SongState.NotSong;
+    /// <summary>The string for <see cref="IsNotSong"/>: nothing was found, or nothing was looked for.</summary>
+    public string NotSongKey => AutomaticLookupAllowed ? "NotASong" : "LookupOff";
     public double? BestMatchScore { get; private set; }
     public int? CurrentIndex { get; private set; }
     public LyricLine? CurrentLine => CurrentIndex is int i && Lyrics is { } l ? l.Lines[i] : null;

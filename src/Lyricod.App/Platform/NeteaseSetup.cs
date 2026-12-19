@@ -107,6 +107,7 @@ public static class NeteaseSetup
                 catch (Win32Exception e) when (e.NativeErrorCode == 1223) { return (NeteaseResult.Cancelled, null); } // ERROR_CANCELLED: said no
             } // keep the verified file locked until the elevated launch returns
             if (process == null) return (NeteaseResult.Failed, "The helper didn't start.");
+            progress.Report(NeteaseStage.Working);
             int exitCode;
             using (process)
             {

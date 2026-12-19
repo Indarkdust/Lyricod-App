@@ -272,7 +272,7 @@ public sealed partial class TrayPanel : Window
     {
         if (_model.Track == null) return L.Get("NothingPlaying");
         if (_model.IsSearching) return L.Get("Searching");
-        if (_model.IsNotSong) return L.Get("NotASong");
+        if (_model.IsNotSong) return L.Get(_model.NotSongKey);
         if (_model.Lyrics is not { } l) return L.Get("NoneFoundChoose");
         var kind = !l.IsSynced ? L.Get("KindPlain") : l.IsWordSynced ? L.Get("KindWords") : L.Get("KindLines");
         string source = L.Source(l.Source);

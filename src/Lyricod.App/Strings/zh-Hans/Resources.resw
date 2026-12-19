@@ -16,7 +16,7 @@
   <data name="LyricsHeader" xml:space="preserve"><value>歌词</value></data>
   <data name="NetEase" xml:space="preserve"><value>网易云音乐</value></data>
   <data name="QQMusic" xml:space="preserve"><value>QQ音乐</value></data>
-  <data name="SourceDetail" xml:space="preserve"><value>歌词、翻译和逐字时间。</value></data>
+  <data name="SourceDetail" xml:space="preserve"><value>歌词、翻译、音译和逐字时间。</value></data>
   <data name="LyricsHelperDetail" xml:space="preserve"><value>QQ音乐逐字歌词的解密代码移植自 Lyrics Helper，采用 Apache License 2.0 授权。</value></data>
   <data name="LrclibDetail" xml:space="preserve"><value>开放、由社区维护的同步歌词。</value></data>
   <data name="AmllDetail" xml:space="preserve"><value>社区制作的逐字时间、翻译和音译，采用 CC0 协议。Lyricod 会下载它的歌曲列表，在本机查找歌曲。</value></data>
@@ -50,7 +50,7 @@
   <data name="NeteaseSyncTitle" xml:space="preserve"><value>网易云音乐歌词同步</value></data>
   <data name="NeteaseSyncDetail" xml:space="preserve"><value>让歌词在暂停或拖动进度后仍保持同步。</value></data>
   <data name="NeteaseSyncWhat" xml:space="preserve"><value>安装内容</value></data>
-  <data name="NeteaseSyncWhatDetail" xml:space="preserve"><value>Lyricod 会下载一个安装工具，安装第三方开发的 BetterNCM 1.3.4 和最新版 InfLink-rs，让网易云音乐能够提供播放进度。安装前会校验下载的文件。</value></data>
+  <data name="NeteaseSyncWhatDetail" xml:space="preserve"><value>Lyricod 会下载一个辅助工具，用来安装第三方开发的 BetterNCM 1.3.4 和最新版 InfLink-rs，让网易云音乐能够提供播放进度。安装前会校验下载的文件。</value></data>
   <data name="NeteaseSyncLearnMore" xml:space="preserve"><value>了解详情</value></data>
   <data name="NeteaseSyncManual" xml:space="preserve"><value>手动设置</value></data>
   <data name="NeteaseSyncBefore" xml:space="preserve"><value>安装前须知</value></data>
@@ -66,12 +66,14 @@
   <data name="NeteaseSyncInstall" xml:space="preserve"><value>安装</value></data>
   <data name="NeteaseSyncUpdate" xml:space="preserve"><value>更新</value></data>
   <data name="NeteaseSyncRemove" xml:space="preserve"><value>移除</value></data>
-  <data name="NeteaseSyncDownloading" xml:space="preserve"><value>正在下载安装工具…</value></data>
+  <data name="NeteaseSyncDownloading" xml:space="preserve"><value>正在下载辅助工具…</value></data>
   <data name="NeteaseSyncWaiting" xml:space="preserve"><value>请在 Windows 弹出的管理员权限提示中确认…</value></data>
-  <data name="NeteaseSyncDone" xml:space="preserve"><value>安装完成。打开网易云音乐播放一首歌，检查歌词是否同步。</value></data>
+  <data name="NeteaseSyncInstalling" xml:space="preserve"><value>正在安装…</value></data>
+  <data name="NeteaseSyncRemoving" xml:space="preserve"><value>正在移除…</value></data>
+  <data name="NeteaseSyncDone" xml:space="preserve"><value>安装完成。在网易云音乐中播放一首歌，检查歌词是否同步。</value></data>
   <data name="NeteaseSyncRemoved" xml:space="preserve"><value>已移除。</value></data>
   <data name="NeteaseSyncCancelled" xml:space="preserve"><value>已取消。</value></data>
-  <data name="NeteaseSyncCouldntDownload" xml:space="preserve"><value>下载失败，请检查网络连接后重试。</value></data>
+  <data name="NeteaseSyncCouldntDownload" xml:space="preserve"><value>无法下载辅助工具，请检查网络连接后重试。</value></data>
   <data name="NeteaseSyncFailed" xml:space="preserve"><value>操作未完成：{0}</value></data>
   <data name="NeteaseSyncFailedPlain" xml:space="preserve"><value>操作未完成。</value></data>
   <data name="ShowDesktopLyrics" xml:space="preserve"><value>显示桌面歌词</value></data>
@@ -94,7 +96,7 @@
   <data name="LayoutNext" xml:space="preserve"><value>下一句</value></data>
   <data name="LayoutNone" xml:space="preserve"><value>不显示（单行）</value></data>
   <data name="ShowIsland" xml:space="preserve"><value>显示歌词岛</value></data>
-  <data name="ShowIslandDetail" xml:space="preserve"><value>显示当前歌词，也可以展开成迷你播放器。收起时不会挡住鼠标操作。</value></data>
+  <data name="ShowIslandDetail" xml:space="preserve"><value>显示当前歌词，也可以展开成迷你播放器。收起时，鼠标点击会穿过歌词岛。</value></data>
   <data name="IslandStyle" xml:space="preserve"><value>歌词岛模式</value></data>
   <data name="IslandStyleDetail" xml:space="preserve"><value>悬浮的歌词岛可以移到屏幕上的任意位置。选择「屏幕顶部」后，歌词岛会贴在主显示器的顶部边缘。</value></data>
   <data name="IslandStyleTop" xml:space="preserve"><value>屏幕顶部</value></data>
@@ -131,21 +133,21 @@
   <data name="GlassEffectClear" xml:space="preserve"><value>透明</value></data>
   <data name="GlassEffectFrosted" xml:space="preserve"><value>毛玻璃</value></data>
   <data name="GlassEffectLiquid" xml:space="preserve"><value>液态玻璃</value></data>
-  <data name="GlassEffectClearDetail" xml:space="preserve"><value>歌词岛后面的内容清晰可见。</value></data>
+  <data name="GlassEffectClearDetail" xml:space="preserve"><value>直接显示歌词岛后面的内容，不加模糊。</value></data>
   <data name="GlassEffectFrostedDetail" xml:space="preserve"><value>使用 Windows 亚克力效果模糊背景，圆角处可能出现轻微锯齿。</value></data>
   <data name="GlassEffectLiquidDetail" xml:space="preserve"><value>根据歌词岛背后的屏幕画面，为背景添加模糊和边缘折射效果。在较旧的 Windows 11 版本上，开启后截图、录屏和屏幕共享中将不会显示歌词岛。</value></data>
   <data name="GlassEffectUnsupported" xml:space="preserve"><value>当前 Windows 版本不支持此效果，将改用透明效果。</value></data>
   <data name="LiquidBlur" xml:space="preserve"><value>模糊程度</value></data>
   <data name="LiquidRefraction" xml:space="preserve"><value>边缘折射</value></data>
   <data name="GlassRate" xml:space="preserve"><value>刷新率</value></data>
-  <data name="GlassRateDetail" xml:space="preserve"><value>液态玻璃跟随歌词岛后方画面的频率。帧率越高，越能跟上游戏和视频的画面，也可能更耗电。画面静止时，液态玻璃会自动放慢。</value></data>
+  <data name="GlassRateDetail" xml:space="preserve"><value>液态玻璃跟随歌词岛后方画面的频率。刷新率越高，越能跟上游戏和视频的画面，也可能更耗电。画面静止时会自动降低。</value></data>
   <data name="GlassRate15" xml:space="preserve"><value>15 fps</value></data>
   <data name="GlassRate30" xml:space="preserve"><value>30 fps</value></data>
   <data name="GlassRate60" xml:space="preserve"><value>60 fps</value></data>
   <data name="GlassRate120" xml:space="preserve"><value>120 fps</value></data>
   <data name="GlassRateEvery" xml:space="preserve"><value>每一帧</value></data>
   <data name="LiquidScreenshot" xml:space="preserve"><value>截图</value></data>
-  <data name="LiquidScreenshotDetail" xml:space="preserve"><value>在较新的 Windows 11 版本上，截图中会直接显示歌词岛。较旧版本需点击右侧按钮，再在 10 秒内截图；此时玻璃背景会短暂停止更新。</value></data>
+  <data name="LiquidScreenshotDetail" xml:space="preserve"><value>较新的 Windows 11 版本会直接在截图中显示歌词岛。较旧版本需点击右侧按钮，再在 10 秒内截图；期间玻璃背景会暂停更新。</value></data>
   <data name="LiquidScreenshotButton" xml:space="preserve"><value>在截图中显示</value></data>
   <data name="LiquidScreenshotCountdown" xml:space="preserve"><value>请截图（{0}）</value></data>
   <data name="GlassRestore" xml:space="preserve"><value>默认设置</value></data>
@@ -164,7 +166,7 @@
   <data name="AccentAllDetail" xml:space="preserve"><value>让未唱的歌词、翻译、歌曲信息等文字也跟随配色。</value></data>
   <data name="Open" xml:space="preserve"><value>打开</value></data>
   <data name="LyricsWindowLabel" xml:space="preserve"><value>歌词窗口</value></data>
-  <data name="LyricsWindowDetail" xml:space="preserve"><value>显示整首歌词。按 F11 全屏，按空格键播放或暂停。</value></data>
+  <data name="LyricsWindowDetail" xml:space="preserve"><value>显示整首歌词。按 F11 全屏，按空格键播放或暂停，按左右方向键快退或快进。</value></data>
   <data name="BackgroundLabel" xml:space="preserve"><value>背景</value></data>
   <data name="BackgroundArtwork" xml:space="preserve"><value>流动的专辑封面</value></data>
   <data name="BackgroundColour" xml:space="preserve"><value>专辑颜色</value></data>
@@ -203,18 +205,18 @@
   <data name="RomajiByWord" xml:space="preserve"><value>按词分隔罗马音</value></data>
   <data name="RomajiByWordDetail" xml:space="preserve"><value>按词而不是按音节分隔日语罗马音。需要在 Windows 语言设置中添加日语；部分词语仍可能被拆开。</value></data>
   <data name="SmoothSweep" xml:space="preserve"><value>平滑扫过</value></data>
-  <data name="SmoothSweepDetail" xml:space="preserve"><value>长音后面紧跟短音时，让已唱颜色移动得更均匀，不会先慢后突然加快。短音可能稍微提前亮起，颜色边缘也更柔和。</value></data>
+  <data name="SmoothSweepDetail" xml:space="preserve"><value>长音后面紧跟短音时，让已唱颜色移动得更均匀。短音可能稍微提前亮起，颜色边缘也更柔和。</value></data>
   <data name="ShowCredits" xml:space="preserve"><value>显示制作人员信息</value></data>
   <data name="PronunciationNote" xml:space="preserve"><value>日语优先使用歌词自带的罗马音；没有时尝试通过 Windows 生成，部分汉字可能读错。桌面歌词、歌词岛和歌词窗口可以分别设置是否显示翻译和音译。</value></data>
-  <data name="PronunciationNoteNoReader" xml:space="preserve"><value>日语优先使用歌词自带的罗马音；如需在没有罗马音时由 Lyricod 生成，请在「Windows 设置 › 时间和语言 › 语言和区域」中添加日语。桌面歌词、歌词岛和歌词窗口可以分别设置是否显示翻译和音译。</value></data>
+  <data name="PronunciationNoteNoReader" xml:space="preserve"><value>日语优先使用歌词自带的罗马音；如需在没有罗马音时由 Lyricod 生成，请在「Windows 设置 › 时间和语言 › 语言和区域」中添加日语，然后重新启动 Lyricod。桌面歌词、歌词岛和歌词窗口可以分别设置是否显示翻译和音译。</value></data>
   <data name="LookUpOtherPlayers" xml:space="preserve"><value>为浏览器等应用查找歌词</value></data>
-  <data name="LookUpOtherPlayersDetail" xml:space="preserve"><value>开启后，也会尝试识别浏览器等应用中的歌曲。搜索时会将媒体标题及歌手或频道信息发送给网易云音乐、QQ音乐和 LRCLIB。关闭后只搜索音乐播放器和「跟随」中所选播放器（浏览器除外）中的歌曲。</value></data>
+  <data name="LookUpOtherPlayersDetail" xml:space="preserve"><value>开启后，也会尝试识别浏览器等应用中的歌曲。搜索时会将媒体标题及歌手或频道信息发送给网易云音乐、QQ音乐和 LRCLIB。关闭后只搜索音乐播放器，以及「设置 › 通用 › 跟随」中所选的播放器（浏览器除外）。</value></data>
   <data name="SourcesHeading" xml:space="preserve"><value>来源</value></data>
   <data name="CurrentSong" xml:space="preserve"><value>当前歌曲</value></data>
   <data name="SearchAgain" xml:space="preserve"><value>重新搜索</value></data>
   <data name="KindWords" xml:space="preserve"><value>逐字</value></data>
   <data name="KindLines" xml:space="preserve"><value>逐行</value></data>
-  <data name="KindPlain" xml:space="preserve"><value>未同步</value></data>
+  <data name="KindPlain" xml:space="preserve"><value>无时间轴</value></data>
   <data name="SavedLyrics" xml:space="preserve"><value>已保存的歌词</value></data>
   <data name="SavedLyricsDetail" xml:space="preserve"><value>找到的歌词会保存在本机，下次播放时直接加载。</value></data>
   <data name="OneSong" xml:space="preserve"><value>1 首歌</value></data>
@@ -265,7 +267,7 @@
   <data name="LyricsEarlierBy" xml:space="preserve"><value>歌词提前 {0} 秒</value></data>
   <data name="LyricsLaterBy" xml:space="preserve"><value>歌词延后 {0} 秒</value></data>
   <data name="MatchesTheSong" xml:space="preserve"><value>未调整</value></data>
-  <data name="AnimationLabel" xml:space="preserve"><value>动画</value></data>
+  <data name="AnimationLabel" xml:space="preserve"><value>音量条动画</value></data>
   <data name="AnimationDetail" xml:space="preserve"><value>调整歌词岛音量条的帧率。帧率越高通常越流畅，也可能更耗电。</value></data>
   <data name="FrameRateLow" xml:space="preserve"><value>省电（15 fps）</value></data>
   <data name="FrameRateBalanced" xml:space="preserve"><value>均衡（30 fps）</value></data>
@@ -276,24 +278,24 @@
   <data name="RestartToApply" xml:space="preserve"><value>需要重新启动 Lyricod 才能应用更改。</value></data>
   <data name="FollowLabel" xml:space="preserve"><value>跟随</value></data>
   <data name="FollowAuto" xml:space="preserve"><value>正在播放的播放器</value></data>
-  <data name="FollowDetail" xml:space="preserve"><value>播放过歌曲的播放器会出现在这里。选择你的播放器后，播放没有歌词的歌曲时，歌词岛和桌面歌词也会继续显示（浏览器除外）。这个播放器打开期间，Lyricod 不会跟随其他播放器。</value></data>
+  <data name="FollowDetail" xml:space="preserve"><value>所选播放器打开期间，Lyricod 只会跟随它，并将它视为音乐播放器：没有歌词的歌曲也会显示歌词岛和桌面歌词（浏览器除外）。列表中没有时，请先用它播放一首歌。</value></data>
   <data name="OpenPlayerAtStart" xml:space="preserve"><value>启动 Lyricod 时打开音乐播放器</value></data>
-  <data name="OpenPlayerAtStartDetail" xml:space="preserve"><value>手动启动 Lyricod 时，同时打开上次使用的播放器。随 Windows 启动时不会打开，播放器已在运行时也不会。</value></data>
+  <data name="OpenPlayerAtStartDetail" xml:space="preserve"><value>仅在手动启动 Lyricod 时，打开上次使用的播放器。</value></data>
   <data name="OpenPlayer" xml:space="preserve"><value>打开 {0}</value></data>
   <data name="HoverHide" xml:space="preserve"><value>暂时隐藏，方便操作下方内容</value></data>
   <data name="AudioBars" xml:space="preserve"><value>音量条随音乐跳动</value></data>
-  <data name="AudioBarsDetail" xml:space="preserve"><value>使用当前播放器的音频信息驱动动画，不会录音或上传音频。</value></data>
+  <data name="AudioBarsDetail" xml:space="preserve"><value>使用当前播放器的音频信息驱动动画，不会录音或上传音频。Windows 10 上使用预设动画。</value></data>
   <data name="HideWhenPaused" xml:space="preserve"><value>暂停时隐藏</value></data>
   <data name="HideWhenPausedDetail" xml:space="preserve"><value>暂停片刻后，歌词岛会淡出；继续播放时重新出现。</value></data>
   <data name="ForceOnTop" xml:space="preserve"><value>强制置顶</value></data>
-  <data name="IslandForceOnTopDetail" xml:space="preserve"><value>有些游戏会让自己的窗口始终位于最上层，从而盖住歌词岛。开启后，歌词岛也会显示在游戏上方。独占全屏的游戏无法被覆盖。</value></data>
-  <data name="DesktopForceOnTopDetail" xml:space="preserve"><value>有些游戏会让自己的窗口始终位于最上层，从而盖住桌面歌词。开启后，桌面歌词也会显示在游戏上方。独占全屏的游戏无法被覆盖。</value></data>
+  <data name="IslandForceOnTopDetail" xml:space="preserve"><value>让歌词岛显示在其他置顶窗口上方，独占全屏的应用除外。</value></data>
+  <data name="DesktopForceOnTopDetail" xml:space="preserve"><value>让桌面歌词显示在其他置顶窗口上方，独占全屏的应用除外。</value></data>
   <data name="StyleHeading" xml:space="preserve"><value>样式</value></data>
   <data name="IslandBehaviourHeading" xml:space="preserve"><value>位置与交互</value></data>
   <data name="IslandSize" xml:space="preserve"><value>大小</value></data>
   <data name="SizeExtraLarge" xml:space="preserve"><value>特大</value></data>
   <data name="IslandMaxWidth" xml:space="preserve"><value>最大宽度</value></data>
-  <data name="IslandMaxWidthDetail" xml:space="preserve"><value>歌词较长时会分段显示，避免歌词岛过宽。</value></data>
+  <data name="IslandMaxWidthDetail" xml:space="preserve"><value>超出宽度的歌词会分段显示。</value></data>
   <data name="IslandWidthNarrow" xml:space="preserve"><value>窄</value></data>
   <data name="IslandWidthStandard" xml:space="preserve"><value>标准</value></data>
   <data name="IslandWidthWide" xml:space="preserve"><value>宽</value></data>
@@ -325,7 +327,7 @@
   <data name="ChooseLyricsLrclib" xml:space="preserve"><value>LRCLIB</value></data>
   <data name="ChooseLyricsAmll" xml:space="preserve"><value>AMLL</value></data>
   <data name="ChooseLyricsNoResults" xml:space="preserve"><value>没有找到结果</value></data>
-  <data name="ChooseLyricsSearchHint" xml:space="preserve"><value>可以试试歌曲原名，或换一种歌手名字搜索。</value></data>
+  <data name="ChooseLyricsSearchHint" xml:space="preserve"><value>可以试试歌曲原名，或歌手名的其他写法。</value></data>
   <data name="ChooseLyricsSelect" xml:space="preserve"><value>选择搜索结果</value></data>
   <data name="ChooseLyricsPreviewHint" xml:space="preserve"><value>选中搜索结果后，可以在这里预览歌词。</value></data>
   <data name="ChooseLyricsNoLyrics" xml:space="preserve"><value>没有歌词</value></data>
@@ -377,7 +379,7 @@
   <data name="FontsDownloaded" xml:space="preserve"><value>已下载的字体</value></data>
   <data name="FontInUse" xml:space="preserve"><value>正在使用</value></data>
   <data name="FontPartial" xml:space="preserve"><value>下载未完成</value></data>
-  <data name="WenKaiName" xml:space="preserve"><value>霞鹜文楷 Lite（LXGW）</value></data>
+  <data name="WenKaiName" xml:space="preserve"><value>霞鹜文楷 Lite</value></data>
   <data name="WenKaiDetail" xml:space="preserve"><value>开源字体，基于 Fontworks 的 Klee One，遵循 SIL 开源字体许可协议。可在「设置 › 通用」中下载。</value></data>
   <data name="UpdateDownloadInstall" xml:space="preserve"><value>下载并安装</value></data>
   <data name="UpdateWhatsNew" xml:space="preserve"><value>更新内容</value></data>
@@ -401,4 +403,5 @@
   <data name="CheckFailedServer" xml:space="preserve"><value>GitHub 暂时没有正常响应。请稍后再试，或直接打开发布页面查看。</value></data>
   <data name="OpenReleasePage" xml:space="preserve"><value>打开发布页面</value></data>
   <data name="NotASong" xml:space="preserve"><value>可能不是歌曲，所以不显示歌词。</value></data>
+  <data name="LookupOff" xml:space="preserve"><value>未开启「为浏览器等应用查找歌词」。</value></data>
 </root>

@@ -44,7 +44,7 @@ public sealed partial class LyricsWindow
         MessageButton.Visibility = MessageDetail.Visibility = Visibility.Collapsed;
         if (_model.Track == null || _model.IsSearching || lyrics == null)
         {
-            string message = _model.Track == null ? L.Get("NothingPlaying") : _model.IsSearching ? L.Get("Searching") : _model.IsNotSong ? L.Get("NotASong") : L.Get("NoLyrics");
+            string message = _model.Track == null ? L.Get("NothingPlaying") : _model.IsSearching ? L.Get("Searching") : _model.IsNotSong ? L.Get(_model.NotSongKey) : L.Get("NoLyrics");
             if (!Equals(_builtFor, message)) FadeIn(Message);
             _builtFor = message;
             MessageText.Text = message;

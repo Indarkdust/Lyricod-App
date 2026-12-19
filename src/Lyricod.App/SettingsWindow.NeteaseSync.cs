@@ -134,7 +134,12 @@ public sealed partial class SettingsWindow
                     _ => outcome.Error is { Length: > 0 } error ? L.Format("NeteaseSyncFailed", error) : L.Get("NeteaseSyncFailedPlain"),
                 } : null;
                 line.Text = NeteaseState.Busy
-                    ? L.Get(NeteaseState.Stage == NeteaseStage.Downloading ? "NeteaseSyncDownloading" : "NeteaseSyncWaiting")
+                    ? L.Get(NeteaseState.Stage switch
+                    {
+                        NeteaseStage.Downloading => "NeteaseSyncDownloading",
+                        NeteaseStage.WaitingForPermission => "NeteaseSyncWaiting",
+                        _ => NeteaseState.Removing ? "NeteaseSyncRemoving" : "NeteaseSyncInstalling",
+                    })
                     : working ? L.Get("NeteaseSyncWorking")
                     : result ?? L.Get(netease.SyncInstalled ? "NeteaseSyncInstalled" : "NeteaseSyncNotInstalled");
             }

@@ -185,7 +185,8 @@ begin
       if Names.Count = 0 then Break;
       Sleep(250);
     end;
-    if Names.Count > 0 then RaiseException('Lyricod''s files are in use: ' + Names[0]);
+    if Names.Count > 0 then
+      RaiseException('Lyricod''s files are in use (' + Names[0] + '). Close the programs using them, then run Setup again.');
   finally
     Names.Free;
   end;

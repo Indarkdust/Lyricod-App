@@ -18,11 +18,13 @@ public class NeteaseSetupStateTests
         state.Changed += CurrentPage;
         state.Report(operation, NeteaseStage.WaitingForPermission);
         Assert.Equal(NeteaseStage.WaitingForPermission, state.Stage);
+        state.Report(operation, NeteaseStage.Working);
+        Assert.Equal(NeteaseStage.Working, state.Stage);
         state.Complete(operation, (NeteaseResult.Done, null));
         Assert.False(state.Busy);
         Assert.Equal(NeteaseResult.Done, state.Outcome!.Value.Result);
         Assert.Equal(1, oldRefreshes);
-        Assert.Equal(2, currentRefreshes);
+        Assert.Equal(3, currentRefreshes);
     }
 
     [Fact]
