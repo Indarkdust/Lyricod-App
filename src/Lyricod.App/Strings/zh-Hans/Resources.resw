@@ -208,7 +208,7 @@
   <data name="PronunciationNote" xml:space="preserve"><value>日语优先使用歌词自带的罗马音；没有时尝试通过 Windows 生成，部分汉字可能读错。桌面歌词、歌词岛和歌词窗口可以分别设置是否显示翻译和音译。</value></data>
   <data name="PronunciationNoteNoReader" xml:space="preserve"><value>日语优先使用歌词自带的罗马音；如需在没有罗马音时由 Lyricod 生成，请在「Windows 设置 › 时间和语言 › 语言和区域」中添加日语。桌面歌词、歌词岛和歌词窗口可以分别设置是否显示翻译和音译。</value></data>
   <data name="LookUpOtherPlayers" xml:space="preserve"><value>为浏览器等应用查找歌词</value></data>
-  <data name="LookUpOtherPlayersDetail" xml:space="preserve"><value>开启后，也会尝试识别浏览器等应用中的歌曲。搜索时会将媒体标题及歌手或频道信息发送给网易云音乐、QQ音乐和 LRCLIB。关闭后只搜索音乐播放器中的歌曲。</value></data>
+  <data name="LookUpOtherPlayersDetail" xml:space="preserve"><value>开启后，也会尝试识别浏览器等应用中的歌曲。搜索时会将媒体标题及歌手或频道信息发送给网易云音乐、QQ音乐和 LRCLIB。关闭后只搜索音乐播放器和「跟随」中所选播放器（浏览器除外）中的歌曲。</value></data>
   <data name="SourcesHeading" xml:space="preserve"><value>来源</value></data>
   <data name="CurrentSong" xml:space="preserve"><value>当前歌曲</value></data>
   <data name="SearchAgain" xml:space="preserve"><value>重新搜索</value></data>
@@ -276,7 +276,7 @@
   <data name="RestartToApply" xml:space="preserve"><value>需要重新启动 Lyricod 才能应用更改。</value></data>
   <data name="FollowLabel" xml:space="preserve"><value>跟随</value></data>
   <data name="FollowAuto" xml:space="preserve"><value>正在播放的播放器</value></data>
-  <data name="FollowDetail" xml:space="preserve"><value>播放过歌曲的播放器会出现在这里。如果遇到没有歌词的歌时歌词岛会消失，请在这里选择你的播放器（浏览器除外）。</value></data>
+  <data name="FollowDetail" xml:space="preserve"><value>播放过歌曲的播放器会出现在这里。选择你的播放器后，播放没有歌词的歌曲时，歌词岛和桌面歌词也会继续显示（浏览器除外）。这个播放器打开期间，Lyricod 不会跟随其他播放器。</value></data>
   <data name="OpenPlayerAtStart" xml:space="preserve"><value>启动 Lyricod 时打开音乐播放器</value></data>
   <data name="OpenPlayerAtStartDetail" xml:space="preserve"><value>手动启动 Lyricod 时，同时打开上次使用的播放器。随 Windows 启动时不会打开，播放器已在运行时也不会。</value></data>
   <data name="OpenPlayer" xml:space="preserve"><value>打开 {0}</value></data>
