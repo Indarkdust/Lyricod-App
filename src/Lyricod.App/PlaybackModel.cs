@@ -94,8 +94,10 @@ public sealed partial class PlaybackModel
     long _artworkCutSince;
     /// <summary>Everything the source returned, with pronunciation worked out.</summary>
     Lyrics? _allLyrics;
-    /// <summary>What the player counted as when the lyrics were last looked up.</summary>
-    PlayerKind _searchedAs;
+    /// <summary>What the player counted as at its last report.</summary>
+    PlayerKind _kind;
+    /// <summary>The last lookup.</summary>
+    LyricsSearch? _search;
     /// <summary>A better-timed copy of what's showing, held until the line being sung gives way (see <see cref="Tick"/>).</summary>
     Lyrics? _upgrade;
     CancellationTokenSource? _loading;
@@ -265,8 +267,15 @@ public sealed partial class PlaybackModel
             ApplyOffset();
             LoadLyrics(Track, ignoreCache: false);
         }
-        // Chosen under Follow, or no longer, or a song and a video of the same name: other lyrics may do now.
-        else if (Track is { } same && Kind != _searchedAs) LoadLyrics(same, ignoreCache: false);
+        // Chosen under Follow, or no longer, or a song and a video of the same name.
+        else if (Track is { } same && Kind != _kind)
+        {
+            // Looked up again only where that can find something else: the line showing would blink for nothing.
+            if (_search is { } last && (last.IsMusicPlayer != IsMusicPlayer || last.AutomaticLookupAllowed != AutomaticLookupAllowed))
+                LoadLyrics(same, ignoreCache: false);
+            else if (_allLyrics == null) change |= Change.Lyrics | Change.Line;
+        }
+        _kind = Kind;
         // Browsers hand over the cover a moment after the song: ask again on the next few reports.
         if (Artwork == null && _artworkTries < 4) LoadArtwork(now.TrackId);
         // A song whose cover, or enough of it to tell its colour, hasn't come by now is taken to have none

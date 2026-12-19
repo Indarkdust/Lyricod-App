@@ -69,8 +69,7 @@ public sealed partial class PlaybackModel
         Lyrics = null;
         CurrentIndex = null;
         BestMatchScore = null;
-        var search = Search;
-        _searchedAs = Kind;
+        var search = _search = Search;
         var pinned = _overrides[track].Lyrics;
         IsSearching = search.AutomaticLookupAllowed || pinned != null;
         Changed?.Invoke(Change.Lyrics | Change.Line);
