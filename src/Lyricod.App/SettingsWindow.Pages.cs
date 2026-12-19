@@ -35,10 +35,20 @@ public sealed partial class SettingsWindow
 
         Heading(L.Get("PlayerHeading"));
         // Whichever is playing, or one player always: those Windows knows about now, and the saved one.
-        var players = new List<(string, string)> { ("auto", L.Get("FollowAuto")) };
-        foreach (var id in _model.PlayerIds.Append(_settings.PlayerChoice).Where(id => id != "auto").Distinct())
-            players.Add((id, _model.PlayerNameOf(id)));
-        Card(L.Get("FollowLabel"), L.Get("FollowDetail"), Choice(nameof(Settings.PlayerChoice), () => _settings.PlayerChoice, v => _settings.PlayerChoice = v, [.. players]));
+        var players = new List<(string Value, string Label)> { ("auto", L.Get("FollowAuto")) };
+        List<string> NewPlayers() => [.. _model.PlayerIds.Append(_settings.PlayerChoice).Distinct().Where(id => players.All(p => p.Value != id))];
+        foreach (var id in NewPlayers()) players.Add((id, _model.PlayerNameOf(id)));
+        var follow = Choice(nameof(Settings.PlayerChoice), () => _settings.PlayerChoice, v => _settings.PlayerChoice = v, players);
+        // One that starts playing while this page is open joins the list.
+        _songWatchers.Add(() =>
+        {
+            foreach (var id in NewPlayers())
+            {
+                players.Add((id, _model.PlayerNameOf(id)));
+                follow.Items.Add(players[^1].Label);
+            }
+        });
+        Card(L.Get("FollowLabel"), L.Get("FollowDetail"), follow);
         Card(L.Get("OpenPlayerAtStart"), L.Get("OpenPlayerAtStartDetail"), Toggle(nameof(Settings.OpenPlayerAtStart), () => _settings.OpenPlayerAtStart, v => _settings.OpenPlayerAtStart = v));
         var song = Value();
         var player = Value();

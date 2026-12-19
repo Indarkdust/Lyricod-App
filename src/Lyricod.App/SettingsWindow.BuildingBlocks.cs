@@ -134,11 +134,15 @@ public sealed partial class SettingsWindow
         return toggle;
     }
 
-    ComboBox Choice<T>(string property, Func<T> get, Action<T> set, params (T Value, string Label)[] options)
+    ComboBox Choice<T>(string property, Func<T> get, Action<T> set, params IReadOnlyList<(T Value, string Label)> options)
     {
         var box = new ComboBox { MinWidth = 260 };
         foreach (var option in options) box.Items.Add(option.Label);
-        int Index() => Array.FindIndex(options, o => EqualityComparer<T>.Default.Equals(o.Value, get()));
+        int Index()
+        {
+            for (int i = 0; i < options.Count; i++) if (EqualityComparer<T>.Default.Equals(options[i].Value, get())) return i;
+            return -1;
+        }
         box.SelectedIndex = Index();
         box.SelectionChanged += (_, _) =>
         {
