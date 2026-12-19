@@ -15,8 +15,7 @@ public sealed partial class PlaybackModel
     }
 
     /// <summary>The playing song as Choose Lyrics looks for it: a video in a browser is read for its song, each way it reads.</summary>
-    public List<Track> SearchedSongs => Track is { } track
-        ? new LyricsSearch(IsMusicPlayer, isBrowser: PlayerApp.IsBrowser(NowPlaying?.AppId ?? "")).Songs(track) : [];
+    public List<Track> SearchedSongs => Track is { } track ? Search.Songs(track) : [];
 
     /// <summary>Searches by hand without changing the lyrics in use.</summary>
     public async Task<List<LyricsCandidate>> LyricsCandidates(string query)
@@ -59,7 +58,7 @@ public sealed partial class PlaybackModel
     public void ClearSavedLyrics() => _provider.ClearAll();
 
     /// <summary>A lookup for what's playing: the player's kind, and whether lyrics are looked up for it.</summary>
-    LyricsSearch Search => new(IsMusicPlayer, _settings.LookUpOtherPlayers, MusicPlayers.OwnSource(NowPlaying?.AppId), PlayerApp.IsBrowser(NowPlaying?.AppId ?? ""));
+    LyricsSearch Search => new(IsMusicPlayer, _settings.LookUpOtherPlayers || Kind == PlayerKind.Followed, MusicPlayers.OwnSource(NowPlaying?.AppId), IsBrowser);
 
     void LoadLyrics(Track track, bool ignoreCache)
     {
@@ -71,6 +70,7 @@ public sealed partial class PlaybackModel
         CurrentIndex = null;
         BestMatchScore = null;
         var search = Search;
+        _searchedAs = Kind;
         var pinned = _overrides[track].Lyrics;
         IsSearching = search.AutomaticLookupAllowed || pinned != null;
         Changed?.Invoke(Change.Lyrics | Change.Line);

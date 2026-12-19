@@ -27,6 +27,22 @@ public class MusicPlayersTests
     [InlineData(@"C:\Spotify.exe\video.exe")]
     [InlineData("cn.toside.music.desktop.other")]
     public void EverythingElseNeedsEvidence(string? appId) => Assert.False(MusicPlayers.IsMusicPlayer(appId));
+
+    const string MediaPlayer = "Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic";
+
+    [Theory]
+    [InlineData("MusicPlayer2.exe", "auto", false, false, PlayerKind.Other)]
+    [InlineData("MusicPlayer2.exe", "MusicPlayer2.exe", false, false, PlayerKind.Followed)]
+    [InlineData("MusicPlayer2.exe", "fooyin.exe", false, false, PlayerKind.Other)] // the one followed isn't open
+    [InlineData("MSEdge", "MSEdge", true, false, PlayerKind.Other)]
+    [InlineData("mpv.exe", "mpv.exe", false, true, PlayerKind.Other)]
+    [InlineData(MediaPlayer, "auto", false, false, PlayerKind.Music)]
+    [InlineData(MediaPlayer, MediaPlayer, false, false, PlayerKind.Music)]
+    [InlineData(MediaPlayer, MediaPlayer, false, true, PlayerKind.Other)]
+    [InlineData(null, "auto", false, false, PlayerKind.Other)]
+    [InlineData("", "", false, false, PlayerKind.Other)]
+    public void TheFollowedAppPlaysSongsAndAVideoNeedsEvidence(string? appId, string choice, bool browser, bool video, PlayerKind kind) =>
+        Assert.Equal(kind, MusicPlayers.Kind(appId, choice, browser, video));
 }
 
 public class LyricsSearchTests

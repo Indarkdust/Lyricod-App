@@ -5,18 +5,19 @@ public class PlaybackTests
     [Fact]
     public void BrowserIsCheckedUntilItsLyricsDecide()
     {
-        Assert.Equal(SongState.Checking, SongRecognition.Classify(false, false, true, false));
-        Assert.Equal(SongState.NotSong, SongRecognition.Classify(false, false, false, false));
-        Assert.Equal(SongState.Song, SongRecognition.Classify(false, false, false, true));
+        Assert.Equal(SongState.Checking, SongRecognition.Classify(PlayerKind.Other, false, true, false));
+        Assert.Equal(SongState.NotSong, SongRecognition.Classify(PlayerKind.Other, false, false, false));
+        Assert.Equal(SongState.Song, SongRecognition.Classify(PlayerKind.Other, false, false, true));
     }
 
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void MusicPlayersAndManualPinsStaySongsWithoutLyrics(bool musicPlayer, bool pinned)
+    [InlineData(PlayerKind.Music, false)]
+    [InlineData(PlayerKind.Followed, false)]
+    [InlineData(PlayerKind.Other, true)]
+    public void MusicPlayersTheFollowedAppAndManualPinsStaySongsWithoutLyrics(PlayerKind player, bool pinned)
     {
-        Assert.Equal(SongState.Song, SongRecognition.Classify(musicPlayer, pinned, true, false));
-        Assert.Equal(SongState.Song, SongRecognition.Classify(musicPlayer, pinned, false, false));
+        Assert.Equal(SongState.Song, SongRecognition.Classify(player, pinned, true, false));
+        Assert.Equal(SongState.Song, SongRecognition.Classify(player, pinned, false, false));
     }
 
     [Fact]

@@ -23,9 +23,11 @@ public sealed partial class PlaybackModel
     /// <summary>Lyrics as shown: credits and pronunciation filtered by the settings.</summary>
     public Lyrics? Lyrics { get; private set; }
     public bool IsSearching { get; private set; }
-    public bool IsMusicPlayer => MusicPlayers.IsMusicPlayer(NowPlaying?.AppId);
-    public bool AutomaticLookupAllowed => new LyricsSearch(IsMusicPlayer, _settings.LookUpOtherPlayers).AutomaticLookupAllowed;
-    SongState Recognition => SongRecognition.Classify(IsMusicPlayer, LyricsPinned, IsSearching, _allLyrics != null);
+    PlayerKind Kind => MusicPlayers.Kind(NowPlaying?.AppId, _settings.PlayerChoice, IsBrowser, NowPlaying?.IsVideo == true);
+    bool IsBrowser => PlayerApp.IsBrowser(NowPlaying?.AppId ?? "");
+    public bool IsMusicPlayer => Kind == PlayerKind.Music;
+    public bool AutomaticLookupAllowed => Search.AutomaticLookupAllowed;
+    SongState Recognition => SongRecognition.Classify(Kind, LyricsPinned, IsSearching, _allLyrics != null);
     public bool IsSong => Track != null && Recognition == SongState.Song;
     public bool IsNotSong => Track != null && Recognition == SongState.NotSong;
     public double? BestMatchScore { get; private set; }
@@ -92,6 +94,8 @@ public sealed partial class PlaybackModel
     long _artworkCutSince;
     /// <summary>Everything the source returned, with pronunciation worked out.</summary>
     Lyrics? _allLyrics;
+    /// <summary>What the player counted as when the lyrics were last looked up.</summary>
+    PlayerKind _searchedAs;
     /// <summary>A better-timed copy of what's showing, held until the line being sung gives way (see <see cref="Tick"/>).</summary>
     Lyrics? _upgrade;
     CancellationTokenSource? _loading;
@@ -261,6 +265,8 @@ public sealed partial class PlaybackModel
             ApplyOffset();
             LoadLyrics(Track, ignoreCache: false);
         }
+        // Chosen under Follow, or no longer, or a song and a video of the same name: other lyrics may do now.
+        else if (Track is { } same && Kind != _searchedAs) LoadLyrics(same, ignoreCache: false);
         // Browsers hand over the cover a moment after the song: ask again on the next few reports.
         if (Artwork == null && _artworkTries < 4) LoadArtwork(now.TrackId);
         // A song whose cover, or enough of it to tell its colour, hasn't come by now is taken to have none

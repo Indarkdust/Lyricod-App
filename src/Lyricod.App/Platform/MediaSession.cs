@@ -10,7 +10,7 @@ namespace Lyricod.Platform;
 /// <param name="CanSeek">The player lets other apps move it to another point (QQ Music doesn't).</param>
 public sealed record NowPlaying(
     string AppId, string Title, string Artist, string Album, double Duration,
-    double Position, DateTimeOffset PositionAt, bool IsPlaying, bool HasTimeline, bool CanSeek = false)
+    double Position, DateTimeOffset PositionAt, bool IsPlaying, bool HasTimeline, bool CanSeek = false, bool IsVideo = false)
 {
     /// <summary>Identifies the song across reports.</summary>
     public string TrackId => $"{AppId}|{Title}|{Artist}|{Album}";
@@ -162,7 +162,8 @@ public sealed class MediaSession : IDisposable
                 s.SourceAppUserModelId ?? "", props.Title.Trim(), props.Artist?.Trim() ?? "", props.AlbumTitle?.Trim() ?? "",
                 hasTimeline ? duration : 0, (timeline.Position - timeline.StartTime).TotalSeconds, at,
                 info?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing, hasTimeline,
-                info?.Controls?.IsPlaybackPositionEnabled == true);
+                info?.Controls?.IsPlaybackPositionEnabled == true,
+                props.PlaybackType is Windows.Media.MediaPlaybackType.Video or Windows.Media.MediaPlaybackType.Image);
         }
         catch (Exception) { return null; } // the player quit while being read
     }

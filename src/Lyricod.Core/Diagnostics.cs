@@ -11,7 +11,8 @@ public static class Diagnostics
         bool? playerTimeline = null, (int Width, int Height)? cover = null, string? font = null, InstallKind? installKind = null,
         bool? musicPlayer = null, double? bestMatchScore = null, bool? automaticLookupAllowed = null,
         long? coverBytes = null, bool? coverWhole = null, string? glass = null, IReadOnlyList<string>? experimental = null,
-        bool? browser = null, bool noVocals = false, LyricsRef? picked = null, TimeSpan? lastErrorAge = null)
+        bool? browser = null, bool noVocals = false, LyricsRef? picked = null, TimeSpan? lastErrorAge = null,
+        bool followed = false, bool video = false)
     {
         // Error messages and some player ids carry paths with the user's name in them.
         playerId = Redact(playerId, userProfile);
@@ -28,7 +29,11 @@ public static class Diagnostics
         if (playerId != null)
         {
             // A browser's title is a video's, read for the song in it; another app's is taken as it is.
-            string kind = musicPlayer switch { true => ", music player", false => browser == true ? ", browser" : ", other app", null => "" };
+            string kind = musicPlayer switch
+            {
+                true => ", music player", null => "",
+                false => browser == true ? ", browser" : video ? ", video" : followed ? ", chosen under Follow" : ", other app",
+            };
             string line = $"Player: {playerName ?? playerId} ({playerId}){kind}, {(isPlaying ? "playing" : "paused")}";
             // Without the player's position, Lyricod times the song itself, and seeking can put it out of step.
             if (playerTimeline is { } timeline) line += timeline ? ", position from the player" : ", no position from the player";

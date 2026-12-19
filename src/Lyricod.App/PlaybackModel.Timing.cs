@@ -72,8 +72,8 @@ public sealed partial class PlaybackModel
         NowPlaying?.HasTimeline, ArtworkSize, Fonts.DiagnosticsText, UpdateChecker.Kind, IsMusicPlayer, BestMatchScore, AutomaticLookupAllowed,
         Artwork?.Length, Artwork == null ? null : _artworkWhole, GlassStatus?.Invoke(),
         [.. new[] { (_settings.RomajiByWord, "romaji by word"), (_settings.SmoothSweep, "smooth sweep") }.Where(e => e.Item1).Select(e => e.Item2)],
-        Search.IsBrowser, Track is { } playing && Search.NoVocals(playing), Track is { } track ? _overrides[track].Lyrics : null,
-        error == null ? null : DateTime.UtcNow - error.At);
+        IsBrowser, Track is { } playing && Search.NoVocals(playing), Track is { } track ? _overrides[track].Lyrics : null,
+        error == null ? null : DateTime.UtcNow - error.At, Kind == PlayerKind.Followed, NowPlaying?.IsVideo == true);
 
     void WriteDebugState(double position)
     {
@@ -89,7 +89,7 @@ public sealed partial class PlaybackModel
                 synced = Lyrics?.IsSynced, firstLine = Lyrics?.Lines.FirstOrDefault()?.Start, index = CurrentIndex, line = CurrentLine?.Text, error = LastError,
                 pronunciation = CurrentLine?.Pronunciation?.Text, translation = CurrentLine?.Translation,
                 meter = Platform.AudioMeter.LastStatus,
-                musicPlayer = IsMusicPlayer, song = IsSong, bestMatchScore = BestMatchScore,
+                musicPlayer = IsMusicPlayer, kind = Kind.ToString(), video = NowPlaying?.IsVideo, song = IsSong, bestMatchScore = BestMatchScore,
                 automaticLookupAllowed = AutomaticLookupAllowed,
                 artwork = Artwork == null ? null : $"{Artwork.Length} bytes, {(_artworkWhole ? "whole" : "cut short")}",
                 glass = GlassStatus?.Invoke() ?? "inactive",

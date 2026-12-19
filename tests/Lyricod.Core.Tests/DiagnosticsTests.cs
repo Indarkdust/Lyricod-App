@@ -9,11 +9,13 @@ public class DiagnosticsTests
     [Fact]
     public void SaysWhatKindOfAppIsPlaying()
     {
-        string Player(bool music, bool browser, bool lookup = true) => Diagnostics.Text("dev", "Windows", "x64", "App", "app.exe", true, null, null, false, false, 0, 0,
-            musicPlayer: music, browser: browser, automaticLookupAllowed: lookup).Split("\n\n")[1];
+        string Player(bool music, bool browser, bool lookup = true, bool followed = false, bool video = false) => Diagnostics.Text("dev", "Windows", "x64", "App", "app.exe", true, null, null, false, false, 0, 0,
+            musicPlayer: music, browser: browser, automaticLookupAllowed: lookup, followed: followed, video: video).Split("\n\n")[1];
         Assert.Equal("Player: App (app.exe), music player, playing", Player(true, false));
         Assert.Equal("Player: App (app.exe), browser, playing", Player(false, true));
         Assert.Equal("Player: App (app.exe), other app, playing", Player(false, false));
+        Assert.Equal("Player: App (app.exe), chosen under Follow, playing", Player(false, false, followed: true));
+        Assert.Equal("Player: App (app.exe), video, playing", Player(false, false, video: true));
         // Looking lyrics up for other apps is a setting: off, nothing is searched for them.
         Assert.Equal("Player: App (app.exe), browser, playing, lyric lookup off", Player(false, true, lookup: false));
         // Nothing playing: nothing about a player.

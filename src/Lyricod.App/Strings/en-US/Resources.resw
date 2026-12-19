@@ -276,7 +276,7 @@
   <data name="RestartToApply" xml:space="preserve"><value>Lyricod needs to restart to apply this change.</value></data>
   <data name="FollowLabel" xml:space="preserve"><value>Follow</value></data>
   <data name="FollowAuto" xml:space="preserve"><value>Whichever is playing</value></data>
-  <data name="FollowDetail" xml:space="preserve"><value>Players appear here after they've played a song.</value></data>
+  <data name="FollowDetail" xml:space="preserve"><value>Players appear here after they've played a song. If the island goes away on songs without lyrics, choose your player here (browsers don't count).</value></data>
   <data name="OpenPlayerAtStart" xml:space="preserve"><value>Open the music player when Lyricod starts</value></data>
   <data name="OpenPlayerAtStartDetail" xml:space="preserve"><value>Opens the player you last listened with when you start Lyricod yourself. Not when Lyricod starts with Windows, and not if the player is already running.</value></data>
   <data name="OpenPlayer" xml:space="preserve"><value>Open {0}</value></data>
