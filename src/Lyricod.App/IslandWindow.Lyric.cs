@@ -15,21 +15,7 @@ public sealed partial class IslandWindow
         if (!_shown) return;
         var lyrics = _model.Lyrics;
         var line = lyrics is { IsSynced: true } ? _model.CurrentLine : null;
-        var song = lyrics != null ? Romanizer.SongLanguage(lyrics) : null;
-        var under = line != null ? _settings.IslandSecondLine.RowUnder(_model.CurrentIndex, lyrics) : null;
-        HasSecondRow = under != null;
-        SecondRow.Height = new GridLength(HasSecondRow ? SecondHeight : 0);
-        Second.Visibility = HasSecondRow ? Visibility.Visible : Visibility.Collapsed;
-        SecondText.Text = under?.Text ?? "";
-        SecondDim.Opacity = under is { IsExtra: false } ? Unsung : Secondary;
-        if (under is { } u)
-        {
-            SecondText.FontFamily = Fonts.For(u.Text, song);
-            SecondText.FontWeight = Fonts.SemiboldWeight;
-        }
-        _secondWidth = under is { } extra ? MeasureSecond(extra.Text) : 0;
-        _secondLine = SecondLineExtensions.SungRow(under?.Text, line);
-        if (_secondLine == null) _secondSweep.Set(0, 1);
+        _song = lyrics != null ? Romanizer.SongLanguage(lyrics) : null;
 
         if (line == null)
         {
@@ -37,6 +23,7 @@ public sealed partial class IslandWindow
             _pieces = [];
             _piece = null;
             _pieceTimer.Stop();
+            ShowUnder(null);
             Lyric.Text = _model.IsSong && _model.Track is { } t ? $"{t.Title} · {t.Artist}" : "";
             Lyric.FontFamily = Fonts.For(Lyric.Text, null);
             Lyric.FontSize = 13 * LayoutScale;
@@ -54,7 +41,7 @@ public sealed partial class IslandWindow
         }
         else
         {
-            var font = Fonts.For(line.Text, song);
+            var font = Fonts.For(line.Text, _song);
             Lyric.FontFamily = font;
             Lyric.FontSize = 15 * LayoutScale;
             Lyric.FontWeight = LyricWeight;
@@ -69,12 +56,31 @@ public sealed partial class IslandWindow
         UpdateBars();
     }
 
+    /// <summary>The row under the line: its translation or pronunciation, the part of it sung next, or the next line.</summary>
+    void ShowUnder((string Text, bool IsExtra)? under)
+    {
+        HasSecondRow = under != null;
+        SecondRow.Height = new GridLength(HasSecondRow ? SecondHeight : 0);
+        Second.Visibility = HasSecondRow ? Visibility.Visible : Visibility.Collapsed;
+        SecondText.Text = under?.Text ?? "";
+        SecondDim.Opacity = under is { IsExtra: false } ? Unsung : Secondary;
+        if (under is { } u)
+        {
+            SecondText.FontFamily = Fonts.For(u.Text, _song);
+            SecondText.FontWeight = Fonts.SemiboldWeight;
+        }
+        _secondWidth = under is { } extra ? MeasureSecond(extra.Text) : 0;
+        _secondLine = SecondLineExtensions.SungRow(under?.Text, _model.CurrentLine);
+        if (_secondLine == null) _secondSweep.Set(0, 1);
+    }
+
     void ShowPiece()
     {
         _pieceTimer.Stop();
         if (_pieces.Count == 0) return;
         double now = _model.Position();
         var piece = LinePieces.Current(_pieces, now)!;
+        var next = _pieces.ElementAtOrDefault(_pieces.IndexOf(piece) + 1);
         if (!ReferenceEquals(piece, _piece))
         {
             _piece = piece;
@@ -90,6 +96,7 @@ public sealed partial class IslandWindow
             // The song's first line just appears; each one after comes in with the transition.
             _transitionPending = _lineShown;
             _lineShown = true;
+            ShowUnder(_settings.IslandSecondLine.RowUnder(_model.CurrentIndex, _model.Lyrics, next?.Text));
             FitText();
         }
         _sweep.Animate(piece, _pieceWidth, now, _model.IsPlaying, MeasureLyric);
@@ -100,10 +107,9 @@ public sealed partial class IslandWindow
             if (_secondWidth > MaxText) _secondSweep.Set(0, 1);
             else _secondSweep.Animate(second, Math.Ceiling(_secondWidth) + 1, now, _model.IsPlaying, MeasureSecond);
         }
-        int index = _pieces.IndexOf(piece);
-        if (_model.IsPlaying && index + 1 < _pieces.Count)
+        if (_model.IsPlaying && next != null)
         {
-            _pieceTimer.Interval = TimeSpan.FromSeconds(Math.Max(_pieces[index + 1].Start - now, 0) + 0.005);
+            _pieceTimer.Interval = TimeSpan.FromSeconds(Math.Max(next.Start - now, 0) + 0.005);
             _pieceTimer.Start();
         }
     }

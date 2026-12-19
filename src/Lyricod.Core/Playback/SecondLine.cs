@@ -8,11 +8,14 @@ public enum SecondLine { TranslationOrNext, Translation, PronunciationOrTranslat
 
 public static class SecondLineExtensions
 {
-    /// <summary>What the island shows under line <paramref name="i"/>, or null for no second row (nothing chosen, no line yet, unsynced lyrics, or nothing under this line).</summary>
-    public static (string Text, bool IsExtra)? RowUnder(this SecondLine mode, int? i, Lyrics? lyrics)
+    /// <summary>
+    /// What the island shows under line <paramref name="i"/>, or null for no second row (nothing chosen,
+    /// no line yet, unsynced lyrics, or nothing under this line). <paramref name="nextPart"/>: see <see cref="TextUnder"/>.
+    /// </summary>
+    public static (string Text, bool IsExtra)? RowUnder(this SecondLine mode, int? i, Lyrics? lyrics, string? nextPart = null)
     {
         if (mode == SecondLine.None || i is not int index || lyrics is not { IsSynced: true }) return null;
-        return mode.TextUnder(index, lyrics) is { } under && !string.IsNullOrWhiteSpace(under.Text) ? under : null;
+        return mode.TextUnder(index, lyrics, nextPart) is { } under && !string.IsNullOrWhiteSpace(under.Text) ? under : null;
     }
 
     /// <summary>
@@ -20,10 +23,10 @@ public static class SecondLineExtensions
     /// <c>PronunciationAndTranslation</c>, the pronunciation then the translation (each only when
     /// the line has it), otherwise the one row <see cref="TextUnder"/> gives, if any.
     /// </summary>
-    public static List<(string Text, bool IsExtra)> RowsUnder(this SecondLine mode, int i, Lyrics lyrics)
+    public static List<(string Text, bool IsExtra)> RowsUnder(this SecondLine mode, int i, Lyrics lyrics, string? nextPart = null)
     {
         if (mode != SecondLine.PronunciationAndTranslation)
-            return mode.TextUnder(i, lyrics) is { } under ? [under] : [];
+            return mode.TextUnder(i, lyrics, nextPart) is { } under ? [under] : [];
         if (i < 0 || i >= lyrics.Lines.Count) return [];
         var line = lyrics.Lines[i];
         var rows = new List<(string Text, bool IsExtra)>();
@@ -43,13 +46,16 @@ public static class SecondLineExtensions
         _ => 1,
     };
 
-    /// <summary>What goes under line <paramref name="i"/>; <c>IsExtra</c> is false for the next
-    /// line, which is drawn dimmer.</summary>
-    public static (string Text, bool IsExtra)? TextUnder(this SecondLine mode, int i, Lyrics lyrics)
+    /// <summary>
+    /// What goes under line <paramref name="i"/>; <c>IsExtra</c> is false for the next line, which is
+    /// drawn dimmer. Of a line shown in parts, <paramref name="nextPart"/> is the one sung after the
+    /// part showing: it comes before the next line.
+    /// </summary>
+    public static (string Text, bool IsExtra)? TextUnder(this SecondLine mode, int i, Lyrics lyrics, string? nextPart = null)
     {
         if (i < 0 || i >= lyrics.Lines.Count) return null;
         var line = lyrics.Lines[i];
-        var next = i + 1 < lyrics.Lines.Count ? lyrics.Lines[i + 1].Text : null;
+        var next = nextPart ?? (i + 1 < lyrics.Lines.Count ? lyrics.Lines[i + 1].Text : null);
         return mode switch
         {
             SecondLine.TranslationOrNext => line.Translation != null ? (line.Translation, true) : next != null ? (next, false) : null,

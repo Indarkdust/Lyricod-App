@@ -47,6 +47,37 @@ public class SecondLineTests
         Assert.Null(SecondLine.Pronunciation.RowUnder(1, lyrics));
     }
 
+    [Theory]
+    [InlineData(SecondLine.Next)]
+    [InlineData(SecondLine.TranslationOrNext)]
+    public void TheRestOfALineComesBeforeTheNextLine(SecondLine mode)
+    {
+        var lyrics = new Lyrics([new() { Text = "one, and the rest" }, new() { Text = "two, and the rest" }], "test");
+        Assert.Equal(("and the rest", false), mode.RowUnder(0, lyrics, "and the rest"));
+        Assert.Equal([("and the rest", false)], mode.RowsUnder(0, lyrics, "and the rest"));
+        Assert.Equal(("two, and the rest", false), mode.RowUnder(0, lyrics)); // its last part
+        // The last line has a rest too, and nothing after it.
+        Assert.Equal(("and the rest", false), mode.RowUnder(1, lyrics, "and the rest"));
+        Assert.Null(mode.RowUnder(1, lyrics));
+    }
+
+    [Theory]
+    [InlineData(SecondLine.TranslationOrNext, "译文")]
+    [InlineData(SecondLine.Translation, "译文")]
+    [InlineData(SecondLine.PronunciationOrTranslation, "yi")]
+    [InlineData(SecondLine.Pronunciation, "yi")]
+    [InlineData(SecondLine.PronunciationAndTranslation, "yi")]
+    [InlineData(SecondLine.None, null)]
+    public void ATranslationOrPronunciationStaysForTheWholeLine(SecondLine mode, string? expected)
+    {
+        var lyrics = new Lyrics([new() { Text = "one, and the rest", Translation = "译文", Pronunciation = new("yi") }, new() { Text = "two" }], "test");
+        Assert.Equal(expected, mode.RowUnder(0, lyrics, "and the rest")?.Text);
+        Assert.Equal(mode.RowsUnder(0, lyrics), mode.RowsUnder(0, lyrics, "and the rest"));
+        // Without them, only a mode that shows the next line has the rest to show.
+        var plain = new Lyrics([new() { Text = "one, and the rest" }, new() { Text = "two" }], "test");
+        Assert.Equal(mode == SecondLine.TranslationOrNext ? "and the rest" : null, mode.RowUnder(0, plain, "and the rest")?.Text);
+    }
+
     [Fact]
     public void PronunciationAndTranslationAreTwoRowsWhereThereAreBoth()
     {

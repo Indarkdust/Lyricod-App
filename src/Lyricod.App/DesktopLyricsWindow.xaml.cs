@@ -45,6 +45,7 @@ public sealed partial class DesktopLyricsWindow : Window
 
     List<LyricLine> _pieces = [];
     LyricLine? _piece;
+    LyricLanguage? _song;
     double _textWidth;
     bool? _shown;
     /// <summary>Whether the window has its strip size yet (before that, its size is Windows' default).</summary>
@@ -436,8 +437,8 @@ public sealed partial class DesktopLyricsWindow : Window
         // Lines are split into pieces that fit (or shrunk), never cut off.
         Dim.MaxWidth = double.PositiveInfinity;
         // Fonts in the order the line's language wants them (widths depend on it).
-        var song = lyrics is { } l ? Romanizer.SongLanguage(l) : null;
-        var font = Fonts.For(line.Text, song);
+        _song = lyrics is { } l ? Romanizer.SongLanguage(l) : null;
+        var font = Fonts.For(line.Text, _song);
         if (Dim.FontFamily != font)
         {
             Dim.FontFamily = Measurer.FontFamily = font;
@@ -445,19 +446,23 @@ public sealed partial class DesktopLyricsWindow : Window
         }
         _pieces = LinePieces.Split(line, StripWidth - 2 * SidePadding, Measure);
         _piece = null;
-
-        List<(string Text, bool IsExtra)> rows = _model.CurrentIndex is int i && lyrics != null ? _settings.SecondLine.RowsUnder(i, lyrics) : [];
-        ShowUnder(Second, rows.Count > 0 ? rows[0] : null, song);
-        ShowUnder(Third, rows.Count > 1 ? rows[1] : null, song);
-        // The pronunciation is always the first row under the line.
-        _under = rows.Count > 0 ? SecondLineExtensions.SungRow(rows[0].Text, line) : null;
         ShowPiece();
     }
 
-    static void ShowUnder(TextBlock row, (string Text, bool IsExtra)? under, LyricLanguage? song)
+    /// <summary>The rows under the line; <paramref name="nextPart"/> is the part of it sung after the one showing.</summary>
+    void ShowUnder(string? nextPart)
+    {
+        List<(string Text, bool IsExtra)> rows = _model is { CurrentIndex: int i, Lyrics: { } lyrics } ? _settings.SecondLine.RowsUnder(i, lyrics, nextPart) : [];
+        ShowRow(Second, rows.Count > 0 ? rows[0] : null);
+        ShowRow(Third, rows.Count > 1 ? rows[1] : null);
+        // The pronunciation is always the first row under the line.
+        _under = rows.Count > 0 ? SecondLineExtensions.SungRow(rows[0].Text, _model.CurrentLine) : null;
+    }
+
+    void ShowRow(TextBlock row, (string Text, bool IsExtra)? under)
     {
         row.Text = under?.Text ?? "";
-        if (under is { } u) row.FontFamily = Fonts.For(u.Text, song);
+        if (under is { } u) row.FontFamily = Fonts.For(u.Text, _song);
         row.Opacity = under is { IsExtra: true } ? 0.9 : 0.6;
         row.Visibility = under == null ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -469,6 +474,7 @@ public sealed partial class DesktopLyricsWindow : Window
         if (_pieces.Count == 0 || _shown != true) return;
         double now = _model.Position();
         var piece = LinePieces.Current(_pieces, now)!;
+        var next = _pieces.ElementAtOrDefault(_pieces.IndexOf(piece) + 1);
         if (!ReferenceEquals(piece, _piece))
         {
             _piece = piece;
@@ -477,13 +483,13 @@ public sealed partial class DesktopLyricsWindow : Window
             // One unbreakable piece wider than the strip is shrunk to fit.
             double scale = Math.Min(1, (StripWidth - 2 * SidePadding) / _textWidth);
             LineScale.ScaleX = LineScale.ScaleY = scale;
+            ShowUnder(next?.Text);
         }
         Animate(piece, now);
 
-        int index = _pieces.IndexOf(piece);
-        if (_model.IsPlaying && index + 1 < _pieces.Count)
+        if (_model.IsPlaying && next != null)
         {
-            _pieceTimer.Interval = TimeSpan.FromSeconds(Math.Max(_pieces[index + 1].Start - now, 0) + 0.005);
+            _pieceTimer.Interval = TimeSpan.FromSeconds(Math.Max(next.Start - now, 0) + 0.005);
             _pieceTimer.Start();
         }
     }

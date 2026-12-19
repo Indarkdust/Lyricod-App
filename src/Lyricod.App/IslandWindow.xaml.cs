@@ -62,6 +62,7 @@ public sealed partial class IslandWindow : Window
     readonly SweepPainter _secondSweep;
     /// <summary>That pronunciation as a line to light (null for any other row).</summary>
     LyricLine? _secondLine;
+    LyricLanguage? _song;
     readonly TransportButtons _transport;
     readonly ProgressLine _progress;
     readonly DispatcherQueueTimer _pieceTimer, _pointerTimer, _progressTimer, _barTimer, _revealTimer, _pauseTimer;
