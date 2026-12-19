@@ -103,7 +103,8 @@ public static class NeteaseSetup
                     Arguments = NeteaseSync.Arguments(remove, netease.Folder, DataFolder(), result),
                     WorkingDirectory = work.FullName,
                 };
-                try { process = Process.Start(start); }
+                // Off the UI thread: it returns only once the Windows prompt is answered.
+                try { process = await Task.Run(() => Process.Start(start)); }
                 catch (Win32Exception e) when (e.NativeErrorCode == 1223) { return (NeteaseResult.Cancelled, null); } // ERROR_CANCELLED: said no
             } // keep the verified file locked until the elevated launch returns
             if (process == null) return (NeteaseResult.Failed, "The helper didn't start.");
