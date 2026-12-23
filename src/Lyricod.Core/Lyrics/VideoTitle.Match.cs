@@ -60,7 +60,11 @@ public static partial class VideoTitle
         // And after the dash of a title that names its artist: "Phil Wickham - Shepherd Boy - Live (Official Video)".
         if (track.ArtistFromTitle && track.Title.IndexOf(" - ", StringComparison.Ordinal) is >= 0 and var dash)
             playing.UnionWith(TrackMatcher.Takes(track.Title[(dash + 3)..]));
-        if (!playing.SetEquals(offered)) return Math.Min(score, Unsure);
+        // A music service writes a version after a dash ("Trace - Xmas Version"): what a music player would take is right
+        // here too. It never refuses: "Levels - Radio Edit" is still "Levels" where that is all there is.
+        if (!playing.SetEquals(offered) && !(playing.IsSubsetOf(offered) && track.Title.Contains(" - ")
+            && TrackMatcher.SameRecording(TrackMatcher.Recording([track.Title], track.Title), TrackMatcher.Recording(titleList, track.Title))))
+            return Math.Min(score, Unsure);
         // The title itself, or the name a result gives beside it in another script ("봄날 (Spring Day)"): not a
         // bracketed note ("Tour Diary (Paris)" isn't Paris, "Commentary (Lover)" isn't Lover).
         var names = titleList.SelectMany(t => TrackMatcher.Bracketed(t).Where(b => Script(b) != Script(TrackMatcher.BareTitle(t))).Append(t))
@@ -134,8 +138,10 @@ public static partial class VideoTitle
                 var takes = TrackMatcher.Takes(part);
                 if (kinds.Count > 0 || takes.Count > 0) { notes.UnionWith(kinds.Where(v => v != "variant")); notes.UnionWith(takes); continue; }
                 var text = TrackMatcher.Letters(part);
-                if (text.Length == 0 || TrackMatcher.Letters(PlainWord().Replace(part, " ")).Length == 0) continue;
-                if (OtherTake().IsMatch(part)) { notes.Add("note:" + text); continue; }
+                // "Xmas Ver." and "Xmas Version" are one.
+                var said = TrackMatcher.Letters(PlainWord().Replace(part, " "));
+                if (said.Length == 0) continue;
+                if (OtherTake().IsMatch(part)) { notes.Add("note:" + said); continue; }
                 if (shown != null && !shown.Contains(text) && !Credit().IsMatch(part) && Script(part) == Script(main)) notes.Add("note:" + text);
             }
         }

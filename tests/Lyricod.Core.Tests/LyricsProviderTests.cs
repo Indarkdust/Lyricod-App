@@ -927,6 +927,7 @@ public class LyricsProviderTests
     [InlineData("歌手 - 你好 (官方完整版)", "你好")]
     [InlineData("Singer - Hello (Official Video)", "Hello (2011 Remaster)")]
     [InlineData("Singer - Hello (Remake Ver.)", "Hello (Remake Ver.)")]
+    [InlineData("Singer - Hello (Remake Version)", "Hello (Remake Ver.)")]
     // The same take said two ways.
     [InlineData("Singer - Hello (Acoustic)", "Hello (Acoustic Version)")]
     // A note after a second " - ".
@@ -972,6 +973,18 @@ public class LyricsProviderTests
         using var fixture = Catalogue((1, "Levels (Radio Edit)", "Levels", 331), (2, "Levels", "Avicii", 200));
         var track = new Track { Title = "Levels - Radio Edit", Artist = "Avicii", Duration = 199 };
         Assert.Equal(LyricsRef.Netease(2), (await fixture.Provider.GetLyrics(track, search: Browser(), ct: TestContext.Current.CancellationToken))?.Ref);
+    }
+
+    [Theory]
+    // As a music service's page reports them.
+    [InlineData("Levels - Radio Edit", "Levels (Radio Edit)", true)]
+    [InlineData("Magnetic - City Night Remix", "Magnetic (City Night Remix)", true)]
+    [InlineData("Magnetic - City Night Remix", "Magnetic (Starlight Remix)", false)]
+    public async Task AVersionAfterADashIsThatVersionOnly(string title, string song, bool shown)
+    {
+        using var fixture = Catalogue((1, song, "Singer", 200));
+        var track = new Track { Title = title, Artist = "Singer", Duration = 201 };
+        Assert.Equal(shown ? LyricsRef.Netease(1) : null, (await fixture.Provider.GetLyrics(track, search: Browser(), ct: TestContext.Current.CancellationToken))?.Ref);
     }
 
     [Fact]
