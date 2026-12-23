@@ -178,6 +178,19 @@ public static partial class TrackMatcher
         return kinds;
     }
 
+    /// <summary>With the language its album is in: "Your Name. (English edition)".</summary>
+    static HashSet<string> Versions(string title, string album) =>
+        [.. Versions(title), .. Versions(album).Where(v => v.StartsWith("lang:", StringComparison.Ordinal))];
+
+    /// <summary>Whether another name of a song still says the language, the take and the missing vocals its title or album names.</summary>
+    internal static bool KeepsVersion(string title, string album, string other)
+    {
+        var takes = Recording([other], other).Kinds;
+        // Anywhere in it: "勝利の鳴動 ～絆ノ奇跡 & 竈門禰豆子のうたREMIX～".
+        takes.UnionWith(Variant().Matches(Lower(other, edges: true)).Select(m => TakeKind(m.Value)));
+        return Versions(title, album).All(v => v == "variant" || Versions(other).Contains(v)) && Recording([title], title).Kinds.IsSubsetOf(takes);
+    }
+
     /// <summary>The takes a note names: "live", "remix", "slowed".</summary>
     /// <param name="video">A video's words outside its brackets, where "LIVE映像" says live (see <see cref="ScriptEdge"/>);
     /// in a note "抖音DJ版" stays that edition's name.</param>
@@ -386,8 +399,7 @@ public static partial class TrackMatcher
         if (score == 0 && (track.Duration <= 0 || duration <= 0 || Math.Abs(duration - track.Duration) >= 3)) score -= 3;
 
         // Versions: the English version of a Japanese song can share its title, artist and length, but not its words.
-        var playingVersions = Versions(track.Title);
-        playingVersions.UnionWith(Versions(track.Album).Where(v => v.StartsWith("lang:", StringComparison.Ordinal)));
+        var playingVersions = Versions(track.Title, track.Album);
         var offeredVersions = titleList.SelectMany(Versions).ToHashSet();
         if (album != null) offeredVersions.UnionWith(Versions(album).Where(v => v.StartsWith("lang:", StringComparison.Ordinal)));
         // Another language or no vocals: wrong lyrics however well the rest matches.

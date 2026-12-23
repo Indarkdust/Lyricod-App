@@ -337,13 +337,8 @@ public sealed partial class LyricsProvider
     /// </summary>
     internal static bool SameLyrics(Lyrics found, Lyrics other)
     {
-        static List<(double Start, string Text)> Sung(Lyrics l) =>
-            [.. l.Lines.Where(x => !x.IsCredit).Select(x => (x.Start, Whole(x.Text))).Where(x => x.Item2.Length > 0)];
-        static IEnumerable<string> Runs(string text) => text.Length < 4 ? [text] : Enumerable.Range(0, text.Length - 3).Select(i => text.Substring(i, 4));
+        if (!SameWords(found, other)) return false;
         var (a, b) = (Sung(found), Sung(other));
-        if (a.Count == 0 || b.Count == 0) return false;
-        HashSet<string> ra = [.. Runs(string.Concat(a.Select(x => x.Text)))], rb = [.. Runs(string.Concat(b.Select(x => x.Text)))];
-        if (ra.Count(rb.Contains) < 0.7 * Math.Max(ra.Count, rb.Count)) return false;
         if (!found.IsSynced || !other.IsSynced) return true;
         var (few, many) = a.Count <= b.Count ? (a, b) : (b, a);
         // A line too short for a run is the same line when the other holds it.
@@ -351,6 +346,19 @@ public sealed partial class LyricsProvider
             Math.Min(x.Length, y.Length) < 4 ? x.Contains(y, StringComparison.Ordinal) || y.Contains(x, StringComparison.Ordinal) : Runs(x).Intersect(Runs(y)).Any();
         return few.Count(x => many.Any(y => Math.Abs(y.Start - x.Start) <= 0.5 && Shared(x.Text, y.Text))) >= 0.8 * few.Count;
     }
+
+    /// <summary>The first half of <see cref="SameLyrics"/>: each has most of the other's text.</summary>
+    static bool SameWords(Lyrics one, Lyrics other)
+    {
+        string text = string.Concat(Sung(one).Select(x => x.Text));
+        HashSet<string> a = [.. Runs(text)], b = [.. Runs(string.Concat(Sung(other).Select(x => x.Text)))];
+        return text.Length > 0 && a.Count(b.Contains) >= 0.7 * Math.Max(a.Count, b.Count);
+    }
+
+    static List<(double Start, string Text)> Sung(Lyrics l) =>
+        [.. l.Lines.Where(x => !x.IsCredit).Select(x => (x.Start, Whole(x.Text))).Where(x => x.Item2.Length > 0)];
+
+    static IEnumerable<string> Runs(string text) => text.Length < 4 ? [text] : Enumerable.Range(0, text.Length - 3).Select(i => text.Substring(i, 4));
 
     /// <summary>Null when the lyrics run past the end of the song: another recording.</summary>
     static RawLyrics? Fits(RawLyrics? raw, Track track) =>

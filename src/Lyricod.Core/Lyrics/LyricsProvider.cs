@@ -8,7 +8,8 @@ namespace Lyricod.Core;
 /// Chinese music, with translations and word timing), QQ Music and LRCLIB. When none has synced
 /// lyrics whose title matches, the AMLL TTML DB, if the song is clearly in it (the same title in
 /// full and the same artist); and its word-by-word copy of lyrics another source has without word
-/// timing (see WordTimed). Cached on disk.
+/// timing (see WordTimed). A song none of them has by the player's name is looked up again by the
+/// name it has in another region (see OtherName). Cached on disk.
 /// </summary>
 public sealed partial class LyricsProvider
 {
@@ -62,11 +63,14 @@ public sealed partial class LyricsProvider
             // Searched as the reading that found it; saved without one (before readings, or by a music player
             // with the same title), as the track was searched then.
             var song = cachedRaw.Reading is { } r && r >= 0 && r < readings.Count ? readings[r] : search.Prepare(track);
+            bool otherName = MayHaveOtherName(song, cachedRaw, cached);
             // Only the database can better these, and it is looked through here: most songs then ask nobody.
-            if (!OtherPlatformMayHaveWords(cachedRaw, cached) && !await AmllHasTitle(song, ct)) return cached;
+            if (!otherName && !OtherPlatformMayHaveWords(cachedRaw, cached) && !await AmllHasTitle(song, ct)) return cached;
             onCached?.Invoke(cached);
             ct.ThrowIfCancellationRequested();
-            var words = await WordTimed(await WithAliases(song, ct, allowGuess: search.IsMusicPlayer), cachedRaw, cached, requireTitle: true, ct, search);
+            song = await WithAliases(song, ct, allowGuess: search.IsMusicPlayer);
+            var words = otherName ? (await SearchOtherName(song, (cachedRaw, cached), ct, search, null)).Found?.Raw : null;
+            words ??= await WordTimed(song, cachedRaw, cached, requireTitle: true, ct, search);
             ct.ThrowIfCancellationRequested();
             if (words?.Parse() is not { } upgraded)
             {
@@ -95,6 +99,15 @@ public sealed partial class LyricsProvider
                 if (search.IsBrowser) { raw = raw.Copy(); raw.Reading = i; }
                 break;
             }
+            if (raw == null && search.IsBrowser)
+            {
+                var song = await WithAliases(readings[0], ct, allowGuess: false);
+                if ((await SearchOtherName(song, null, ct, search, onFirstSynced)).Found is { } result && search.Accepts(result.Raw.MatchScore, result.Raw.TitleMatched))
+                {
+                    (raw, parsed) = (result.Raw.Copy(), result.Parsed);
+                    raw.Reading = 0;
+                }
+            }
         }
         if (raw == null || (parsed ??= raw.Parse()) == null)
         {
@@ -121,36 +134,71 @@ public sealed partial class LyricsProvider
     /// </summary>
     async Task<(RawLyrics Raw, Lyrics Parsed)?> Search(Track track, CancellationToken ct, LyricsSearch search, Action<Lyrics>? onFirstSynced)
     {
-        foreach (bool requireTitle in search.IsMusicPlayer ? new[] { true, false } : new[] { true })
+        var titled = await Search(track, requireTitle: true, ct, search, onFirstSynced);
+        if (titled is { } found && !MayHaveOtherName(track, found.Raw, found.Parsed)) return titled;
+        // A video that finds nothing may have another reading to try first (see GetLyrics).
+        if (titled == null && search.IsBrowser) return null;
+        if (await SearchOtherName(track, titled, ct, search, onFirstSynced) is var (renamed, other) && other != null) return other;
+        // Known by its name in the other script, a song of the artist's with that length is just another song.
+        return titled ?? (renamed || !search.IsMusicPlayer ? null : await Search(track, requireTitle: false, ct, search, onFirstSynced));
+    }
+
+    /// <summary>The song under the name another region has for it, when that finds more than <paramref name="first"/>.</summary>
+    async Task<(bool Renamed, (RawLyrics Raw, Lyrics Parsed)? Found)> SearchOtherName(Track track, (RawLyrics Raw, Lyrics Parsed)? first, CancellationToken ct, LyricsSearch search, Action<Lyrics>? onFirstSynced)
+    {
+        if (await OtherName(track, ct) is not { } named) return (false, null);
+        ct.ThrowIfCancellationRequested();
+        var found = await Search(named, requireTitle: true, ct, search, first == null ? onFirstSynced : null);
+        if (found is { } other && first is { } f && !AddsTo(f.Parsed, other.Raw, other.Parsed)) found = null;
+        // An English name for an original one says nothing of what else the services call it.
+        return (VideoTitle.Script(track.Title) == 0 && TrackMatcher.Normalize(named.Title) != TrackMatcher.Normalize(track.Title), found);
+    }
+
+    /// <summary>
+    /// Only LRCLIB has the song under this name, and it's sung in another script than the title's: listeners upload there
+    /// under the name their player shows ("Omokage"), and the platforms have the original, with a translation.
+    /// </summary>
+    static bool MayHaveOtherName(Track track, RawLyrics raw, Lyrics parsed) => raw.SongRef?.Source == LyricsSource.Lrclib && VideoTitle.Script(track.Title) == 0
+        && parsed.Lines.Where(l => !l.IsCredit).ToList() is var sung && sung.Count(l => HasCjk(l.Text)) * 2 > sung.Count;
+
+    /// <summary>The same words with timing or a translation <paramref name="first"/> doesn't have, and no less than it has.</summary>
+    internal static bool AddsTo(Lyrics first, RawLyrics raw, Lyrics other)
+    {
+        static int Timing(Lyrics l) => l.IsWordSynced ? 2 : l.IsSynced ? 1 : 0;
+        static bool Translated(Lyrics l) => l.Lines.Any(x => x.Translation != null);
+        return Timing(other) >= Timing(first) && (Timing(other) > Timing(first) || Translated(other) && !Translated(first))
+            // The database gives no length: its lines have to start where these do.
+            && (raw.SongRef?.Source == LyricsSource.Amll ? SameLyrics(first, other) : SameWords(first, other));
+    }
+
+    async Task<(RawLyrics Raw, Lyrics Parsed)?> Search(Track track, bool requireTitle, CancellationToken ct, LyricsSearch search, Action<Lyrics>? onFirstSynced)
+    {
+        (RawLyrics Raw, Lyrics Parsed)? pick = null;
+        bool neteaseMiss = false;
+        foreach (var (platform, source) in new (LyricsSource Source, Func<Track, bool, CancellationToken, Task<RawLyrics?>> Find)[]
         {
-            (RawLyrics Raw, Lyrics Parsed)? pick = null;
-            bool neteaseMiss = false;
-            foreach (var (platform, source) in new (LyricsSource Source, Func<Track, bool, CancellationToken, Task<RawLyrics?>> Find)[]
-            {
-                (LyricsSource.Netease, (t, r, c) => FromNetease(t, r, c, search)),
-                (LyricsSource.Qq, (t, r, c) => FromQq(t, r, c, search: search)),
-                (LyricsSource.Lrclib, (t, r, c) => FromLrclib(t, r, c, search)),
-                (LyricsSource.Amll, (t, r, c) => FromAmll(t, r, c, search)),
-            }.OrderBy(s => s.Source == search.PlayerSource ? 0 : 1))
-            {
-                var found = await source(track, requireTitle, ct);
-                if (platform == LyricsSource.Netease) neteaseMiss = found == null;
-                if (found?.Parse() is not { } candidate) continue;
-                if (candidate.IsSynced) { pick = (found, candidate); break; }
-                pick ??= (found, candidate);
-            }
-            if (pick is not { } first) continue;
-            if (!NeedsWordCheck(first.Raw, first.Parsed)) return first;
-            if (first.Parsed.IsSynced && search.Accepts(first.Raw.MatchScore, first.Raw.TitleMatched))
-            {
-                ct.ThrowIfCancellationRequested();
-                onFirstSynced?.Invoke(first.Parsed);
-                ct.ThrowIfCancellationRequested();
-            }
-            var words = await WordTimed(track, first.Raw, first.Parsed, requireTitle, ct, search, neteaseMiss);
-            return words?.Parse() is { } upgraded ? (words, upgraded) : first;
+            (LyricsSource.Netease, (t, r, c) => FromNetease(t, r, c, search)),
+            (LyricsSource.Qq, (t, r, c) => FromQq(t, r, c, search: search)),
+            (LyricsSource.Lrclib, (t, r, c) => FromLrclib(t, r, c, search)),
+            (LyricsSource.Amll, (t, r, c) => FromAmll(t, r, c, search)),
+        }.OrderBy(s => s.Source == search.PlayerSource ? 0 : 1))
+        {
+            var found = await source(track, requireTitle, ct);
+            if (platform == LyricsSource.Netease) neteaseMiss = found == null;
+            if (found?.Parse() is not { } candidate) continue;
+            if (candidate.IsSynced) { pick = (found, candidate); break; }
+            pick ??= (found, candidate);
         }
-        return null;
+        if (pick is not { } first) return null;
+        if (!NeedsWordCheck(first.Raw, first.Parsed)) return first;
+        if (first.Parsed.IsSynced && search.Accepts(first.Raw.MatchScore, first.Raw.TitleMatched))
+        {
+            ct.ThrowIfCancellationRequested();
+            onFirstSynced?.Invoke(first.Parsed);
+            ct.ThrowIfCancellationRequested();
+        }
+        var words = await WordTimed(track, first.Raw, first.Parsed, requireTitle, ct, search, neteaseMiss);
+        return words?.Parse() is { } upgraded ? (words, upgraded) : first;
     }
 
     /// <summary>Lyrics without word timing: another source may have the song word by word. The database's own are as it has them.</summary>
