@@ -221,7 +221,7 @@ public sealed partial class LyricsProvider
 
     /// <summary>A result's score against whichever of the song's readings it matches best.</summary>
     static (double Score, bool TitleMatched) Rate(IReadOnlyList<Track> tracks, List<string> titles, List<string> artists, double duration, string? album, IEnumerable<string>? lead = null) =>
-        tracks.Select(t => (Score(titles, artists, duration, t, album, lead), TrackMatcher.TitleMatches(titles, t))).MaxBy(r => r.Item1);
+        tracks.Select(t => (Score(titles, artists, duration, t, album, lead), TrackMatcher.TitleMatches(titles, t, duration))).MaxBy(r => r.Item1);
 
     /// <summary>A result's score for a track: a video's reading has its own rules (<see cref="VideoTitle.Score"/>).</summary>
     static double Score(IEnumerable<string> titles, IEnumerable<string> artists, double duration, Track track, string? album, IEnumerable<string>? lead = null) =>

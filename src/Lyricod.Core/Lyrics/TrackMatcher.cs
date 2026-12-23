@@ -62,6 +62,10 @@ public static partial class TrackMatcher
     [GeneratedRegex(@"\blive\b|现场|演唱会|\btour\b|ツアー|巡演|巡回|remix|\bmix\b|acoustic|piano|钢琴|(?<!dance\s)\bcover\b|翻自|翻唱|sped\s*up|slowed|加速|\bdj\b")]
     private static partial Regex Variant();
 
+    // Words that make a bracket a note, but no kind of take of their own; a year too: "(日本武道館 2023)".
+    [GeneratedRegex(@"session|unplugged|a\s?cap+ella|re-?master|ライ[ブヴ]|アコースティック|弾き語り|라이브|어쿠스틱|テーマ|『|(?<!\d)(?:19|20)\d\d(?!\d)")]
+    private static partial Regex OtherNote();
+
     // Recordings a title names in words that read like something else: "inside you - From THE FIRST TAKE" like a
     // tie-in, a broadcast cut with nothing around it ("Anytime Anywhere TVサイズ 1stクール") or as a version ("TV ver.").
     [GeneratedRegex(@"first\s*take")]
@@ -286,17 +290,88 @@ public static partial class TrackMatcher
         new[] { track.Title }.Concat(Bracketed(track.Title)).Concat(track.TitleAliases).Select(Normalize).Where(s => s.Length > 0).ToHashSet();
 
     /// <summary>Whether one of <paramref name="titles"/> is the playing title (or one of its other
-    /// names): exactly, contained, or sounding the same in kana.</summary>
-    public static bool TitleMatches(IEnumerable<string> titles, Track track)
+    /// names): exactly, contained, or sounding the same in kana. The result's <paramref name="duration"/> lets a note
+    /// speak for a name that can't be compared (see <see cref="TitleScore"/>).</summary>
+    public static bool TitleMatches(IEnumerable<string> titles, Track track, double duration = 0) => TitleScore(titles.ToList(), track, duration) > 0;
+
+    /// <summary>Whether one of <paramref name="titles"/> is as good as the playing title itself.</summary>
+    internal static bool SameTitle(IEnumerable<string> titles, Track track) => TitleScore(titles.ToList(), track, 0) == 3;
+
+    /// <summary>3 for the same name, 1.5 for one within the other or of the same sounds, 0 for another song's.</summary>
+    static double TitleScore(List<string> titles, Track track, double duration)
     {
-        var titleList = titles.ToList();
-        var wantedTitles = new[] { track.Title }.Concat(Bracketed(track.Title)).Concat(track.TitleAliases).ToList();
-        var offeredTitles = titleList.Concat(titleList.SelectMany(Bracketed)).ToList();
-        var wanted = WantedTitles(track);
-        var offered = offeredTitles.Select(Normalize).Where(s => s.Length > 0).ToHashSet();
-        return wanted.Overlaps(offered)
-            || wanted.Any(w => offered.Any(o => o.Contains(w) || w.Contains(o)))
-            || wantedTitles.Any(w => offeredTitles.Any(o => SoundsAlike(w, o)));
+        var wanted = Names(track.Title).Concat(track.TitleAliases.Select(t => (Name: t, Note: false)))
+            .Select(w => (w.Name, Key: Normalize(w.Name), w.Note)).ToList();
+        // An upload named after the whole video.
+        var video = Letters(track.RawTitle ?? "");
+        double best = 0;
+        bool sharedNote = false, alikeNote = false;
+        var offered = titles.SelectMany(t => Names(t).Concat(WithoutArtist(t, track) is { } song ? Names(song) : [])).ToList();
+        foreach (var (name, note) in offered)
+        {
+            var key = Normalize(name);
+            if (video.Length > 0 && Letters(name) == video) return 3;
+            foreach (var w in wanted.Where(w => w.Key.Length > 0 && key.Length > 0))
+            {
+                bool same = key == w.Key, alike = key.Contains(w.Key) || w.Key.Contains(key);
+                // Two songs can share a note: "Love Story (Taylor's Version)", "You Belong With Me (Taylor's Version)".
+                if (note && w.Note)
+                {
+                    sharedNote |= same;
+                    // "(Inst.)" and "(Instrumental)", but not "(feat. V)" and "(feat. Verbal Jint)".
+                    alikeNote |= same || alike && !VideoTitle.Credit().IsMatch(name.ToLowerInvariant());
+                }
+                else if (same) return 3;
+                // Only a name within a name: "(Live)" isn't in "Alive", nor "us" in "Inside You (Acoustic)".
+                else if (alike && !note && !w.Note || SoundsAlike(w.Name, name)) best = 1.5;
+            }
+        }
+        // It does confirm a name that nearly matches: "작사가 (feat. Swings)", "작사가 Lyricist (feat. Swings)".
+        if (best > 0) return sharedNote ? 3 : best;
+        // And hints at a name that can't be compared, romanised or translated, where the lengths agree:
+        // "Omokage (produced by Vaundy)", "おもかげ (produced by Vaundy)".
+        if (!alikeNote || track.Duration <= 0 || duration <= 0 || Math.Abs(duration - track.Duration) >= 1) return 0;
+        static bool Latin(string name) => VideoTitle.Script(name) == 0 && name.Any(char.IsLetter);
+        static bool Other(string name) => VideoTitle.Script(name) != 0;
+        var ours = wanted.Where(w => !w.Note).Select(w => BareTitle(w.Name)).ToList();
+        var theirs = offered.Where(o => !o.Note).Select(o => BareTitle(o.Name)).ToList();
+        return ours.All(Latin) && theirs.All(Other) || ours.All(Other) && theirs.All(Latin) ? 1.5 : 0;
+    }
+
+    /// <summary>
+    /// The song in an upload titled "Taylor Swift - Lover (First Dance Remix)"; none in "Black Sabbath - 2012 Remaster", the
+    /// band's song of that name, while "Paranoid (2012 Remaster)" plays.
+    /// </summary>
+    static string? WithoutArtist(string title, Track track)
+    {
+        int dash = title.IndexOf(" - ", StringComparison.Ordinal);
+        if (dash <= 0) return null;
+        // "Major Lazer" is one of "Major Lazer & DJ Snake".
+        var artists = track with { ArtistAliases = [.. track.ArtistAliases, .. VideoTitle.CreditSeparator().Split(track.Artist)] };
+        var song = title[(dash + 3)..];
+        return VideoTitle.Credited([title[..dash]], artists) && !Bracketed(track.Title).Any(b => IsNote(b) && Normalize(b) == Normalize(song)) ? song : null;
+    }
+
+    /// <summary>
+    /// A title and its brackets, each with whether it may only be a note. A bracket with no word for one is part of the name
+    /// when it opens the title ("(Today I Met) The Boy I'm Gonna Marry") or gives it in another script ("봄날 (Spring Day)").
+    /// A note between hyphens counts too: "おもかげ -self cover-".
+    /// </summary>
+    static IEnumerable<(string Name, bool Note)> Names(string title)
+    {
+        int script = VideoTitle.Script(BareTitle(title));
+        return BracketContent().Matches(title).Select(m => (m.Groups[1].Value,
+                IsNote(m.Groups[1].Value) || Letters(title[..m.Index]).Length > 0 && VideoTitle.Script(m.Groups[1].Value) == script))
+            .Concat(HyphenNote().Matches(title).Select(m => (m.Groups[1].Value, true)).Where(n => IsNote(n.Value)))
+            .Prepend((title, false));
+    }
+
+    /// <summary>Whether a bracket is about the recording, a guest or a tie-in: "Live", "Xmas Ver.", "2009 Mono", "feat. X".</summary>
+    static bool IsNote(string bracket)
+    {
+        var s = WordsHelper.ToSimplifiedChinese(bracket).ToLowerInvariant();
+        return Versions($"({s})").Count > 0 || VideoTitle.OtherTake().IsMatch(s) || VideoTitle.Credit().IsMatch(s)
+            || TvSize().IsMatch(s) || FirstTake().IsMatch(s) || OtherNote().IsMatch(s) || Letters(VideoTitle.PlainWord().Replace(s, " ")).All(char.IsDigit);
     }
 
     /// <param name="album">The result's album: "English edition" marks a version too.</param>
@@ -304,20 +379,11 @@ public static partial class TrackMatcher
     {
         var titleList = titles.ToList();
         var artistList = artists.ToList();
-        double score = 0;
-        var wantedTitles = new[] { track.Title }.Concat(Bracketed(track.Title)).Concat(track.TitleAliases).ToList();
-        var offeredTitles = titleList.Concat(titleList.SelectMany(Bracketed)).ToList();
-        var wanted = WantedTitles(track);
-        var offered = offeredTitles.Select(Normalize).Where(s => s.Length > 0).ToHashSet();
-        bool titleMatches = true;
-        if (wanted.Overlaps(offered)) score += 3;
-        else if (wanted.Any(w => offered.Any(o => o.Contains(w) || w.Contains(o)))) score += 1.5;
-        else if (wantedTitles.Any(w => offeredTitles.Any(o => SoundsAlike(w, o)))) score += 1.5;
-        else titleMatches = false;
+        double score = TitleScore(titleList, track, duration);
         // No title in common: only the same artist with the same length identifies the song (an
         // English title for a song listed only in Chinese). Anything looser is another song by that
         // artist.
-        if (!titleMatches && (track.Duration <= 0 || duration <= 0 || Math.Abs(duration - track.Duration) >= 3)) score -= 3;
+        if (score == 0 && (track.Duration <= 0 || duration <= 0 || Math.Abs(duration - track.Duration) >= 3)) score -= 3;
 
         // Versions: the English version of a Japanese song can share its title, artist and length, but not its words.
         var playingVersions = Versions(track.Title);

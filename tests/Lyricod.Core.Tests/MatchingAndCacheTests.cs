@@ -97,6 +97,83 @@ public class MatchingAndCacheTests
     }
 
     [Theory]
+    [InlineData("Love Story (Taylor’s Version)", "You Belong With Me (Taylor's Version)")]
+    [InlineData("Trace (Xmas Version)", "Christmas Eve (Xmas Ver.)")]
+    [InlineData("北岸 (Live)", "南岸 (Live)")]
+    [InlineData("Clan (5am mix)", "Always You (5am mix)")]
+    [InlineData("到處留情 (iTunes Session)", "心寒 (iTunes Session)")]
+    [InlineData("Lean On (feat. MØ)", "Get It Right (feat. MØ)")]
+    [InlineData("組曲 – 春の歌 (Live)", "組曲 – 秋の歌 (Live)")]
+    [InlineData("アイドル (TV Size)", "祝福 (TV Size)")]
+    [InlineData("夜に駆ける (THE FIRST TAKE)", "群青 (THE FIRST TAKE)")]
+    [InlineData("晴天 (Acapella)", "七里香 (Acapella)")]
+    [InlineData("残響散歌 (TV ver.)", "朝が来る (TV ver.)")]
+    [InlineData("us (Acoustic)", "Inside You (Acoustic)")]
+    [InlineData("Chandelier (Live)", "Alive (Live)")]
+    [InlineData("晴天 (2024)", "七里香 (2024)")]
+    [InlineData("海原 (ライブ)", "航海前夜 (ライブ)")]
+    [InlineData("アイドル (日本武道館 2023)", "夜に駆ける (日本武道館 2023)")]
+    public void ASharedNoteIsNotASharedTitle(string playing, string offered)
+    {
+        var track = T(playing, "Singer", 200);
+        Assert.False(TrackMatcher.TitleMatches([offered], track));
+        Assert.True(TrackMatcher.Score([offered], ["Singer"], 204, track) < 3);
+        // The same artist and length may still be the song under another name, so it stays below the song's own.
+        Assert.Equal(5.5, TrackMatcher.Score([offered], ["Singer"], 200, track));
+    }
+
+    [Theory]
+    [InlineData("Queen", "Bicycle Race (Remastered 2011)", "Killer Queen - Remastered 2011")]
+    [InlineData("Black Sabbath", "Paranoid (2012 Remaster)", "Black Sabbath - 2012 Remaster")]
+    [InlineData("Black Sabbath", "Paranoid (2009 Mono)", "Black Sabbath - 2009 Mono")]
+    public void ASongNamedAfterItsArtistIsNotAnUploadOfAnother(string artist, string playing, string offered) =>
+        Assert.False(TrackMatcher.TitleMatches([offered], T(playing, artist, 181)));
+
+    /// Songs named with a word that is a note elsewhere, and one of a joint credit's artists.
+    [Theory]
+    [InlineData("Taylor Swift", "Clean (Taylor's Version)", "Taylor Swift - Clean (Taylor's Version)")]
+    [InlineData("U2", "With Or Without You (Remastered 2007)", "U2 - With Or Without You (Remastered 2007)")]
+    [InlineData("Justice, Tame Impala & Rampa", "Neverender (Rampa Remix)", "Justice, Tame Impala - Neverender (Rampa Remix)")]
+    public void AnUploadNamingTheArtistIsTheSong(string artist, string playing, string offered) =>
+        Assert.Equal(8.5, TrackMatcher.Score([offered], [artist], 200, T(playing, artist, 200)));
+
+    /// An upload titled as the whole video, whose reading keeps only the song.
+    [Fact]
+    public void AnUploadNamedAfterTheVideoIsItsSong()
+    {
+        const string video = "ONE OK ROCK - We are [Official Video from AMBITIONS JAPAN DOME TOUR]";
+        Assert.True(TrackMatcher.TitleMatches([video], T("Dome Tour", "ONE OK ROCK", 347) with { RawTitle = video }));
+        Assert.False(TrackMatcher.TitleMatches([video], T("Dome Tour", "ONE OK ROCK", 347)));
+    }
+
+    [Theory]
+    // A store's name for the song, which only the note ties to its own.
+    [InlineData("Omokage (produced by Vaundy)", "おもかげ (produced by Vaundy)")]
+    [InlineData("Smoggy (Bonus Track)", "烟雾弥漫 (Bonus Track)")]
+    [InlineData("Omokage (self cover)", "おもかげ -self cover- (面影)")]
+    [InlineData("Love Frequency (Instrumental)", "고백주파수 (Inst.)")]
+    [InlineData("Unabara (Live at Nippon Budokan)", "海原 (Live at Nippon Budokan)")]
+    public void ASharedNoteHintsAtANameInAnotherScript(string playing, string offered)
+    {
+        var track = T(playing, "Singer", 200);
+        Assert.Equal(7, TrackMatcher.Score([offered], ["Singer"], 200.5, track));
+        Assert.True(TrackMatcher.TitleMatches([offered], track, 200.5));
+        // Only of the same length, and not where the song has a name in the playing one's script.
+        Assert.False(TrackMatcher.TitleMatches([offered], track, 202));
+        Assert.False(TrackMatcher.TitleMatches([offered, "Another Song"], track, 200.5));
+    }
+
+    /// Names the two can be compared by, and a guest whose name only starts like the other's.
+    [Fact]
+    public void ASharedNoteHintsAtNothingWhereTheNamesDiffer()
+    {
+        Assert.False(TrackMatcher.TitleMatches(["피 땀 눈물 (Blood Sweat & Tears) (Live)"], T("Spring Day (Live)", "BTS", 274), 274));
+        Assert.False(TrackMatcher.TitleMatches(["봄날 (Live)"], T("134340 (Live)", "BTS", 245), 245));
+        Assert.False(TrackMatcher.TitleMatches(["海原 (Live)"], T("KoukaiZenya (Live)", "milet", 236) with { TitleAliases = ["航海前夜"] }, 236));
+        Assert.False(TrackMatcher.TitleMatches(["노래 (feat. Verbal Jint)"], T("Song (feat. V)", "Singer", 210), 210));
+    }
+
+    [Theory]
     // The same recording said another way.
     [InlineData("我的秘密 (G.E.M.重生版)", "我的秘密 (重生版)")]
     [InlineData("Framework (Acoustic)", "Framework - Acoustic Version")]
@@ -123,6 +200,12 @@ public class MatchingAndCacheTests
     [InlineData("下一秒(我们就要死掉)", "下一秒")]
     [InlineData("降温", "降温 (该说是我想你 还是天冷了)")]
     [InlineData("봄날", "봄날 (Spring Day)")]
+    [InlineData("봄날 (Spring Day)", "Bomnal (Spring Day)")]
+    [InlineData("(Today I Met) The Boy I Gonna Marry", "(Today I Met) The Boy I'm Gonna Marry")]
+    // A shared note confirms a name that nearly matches.
+    [InlineData("작사가 (feat. Swings)", "작사가 Lyricist (feat. Swings)")]
+    // An upload with the artist in its title.
+    [InlineData("Lover (First Dance Remix)", "Singer - Lover (First Dance Remix)")]
     [InlineData("청춘이 버겁다 (베일드뮤지션) [Instrumental]", "청춘이 버겁다 (Prod. 정동환) (베일드뮤지션 X 이무진 with 화곡동) (Inst.)")]
     public void TheSameRecordingIsFoundUnderAnotherSpelling(string playing, string offered) =>
         Assert.Equal(8.5, TrackMatcher.Score([offered], ["Singer"], 200, T(playing, "Singer", 200)));

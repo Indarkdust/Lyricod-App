@@ -987,6 +987,37 @@ public class LyricsProviderTests
         Assert.Equal(shown ? LyricsRef.Netease(1) : null, (await fixture.Provider.GetLyrics(track, search: Browser(), ct: TestContext.Current.CancellationToken))?.Ref);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnotherSongWithTheSameNoteIsNotShown(bool browser)
+    {
+        var search = browser ? Browser() : new LyricsSearch(true);
+        var track = new Track { Title = "Love Story (Taylor's Version)", Artist = "Taylor Swift", Duration = 235 };
+        using var without = Catalogue((1, "You Belong With Me (Taylor's Version)", "Taylor Swift", 231));
+        Assert.Null(await without.Provider.GetLyrics(track, search: search, ct: TestContext.Current.CancellationToken));
+        // The song wins over one of exactly the playing length.
+        using var both = Catalogue((1, "You Belong With Me (Taylor's Version)", "Taylor Swift", 235), (2, "Love Story (Taylor's Version)", "Taylor Swift", 236.5));
+        Assert.Equal(LyricsRef.Netease(2), (await both.Provider.GetLyrics(track, search: search, ct: TestContext.Current.CancellationToken))?.Ref);
+    }
+
+    [Theory]
+    // The other names of the song are learned; those of a song that only shares its note aren't.
+    [InlineData("Lantern (Live)", true)]
+    [InlineData("Harbour (Live)", false)]
+    public async Task ASharedNoteTeachesNoNames(string listed, bool learned)
+    {
+        using var fixture = new Fixture(request => Response(request.RequestUri!.AbsolutePath.Contains("cloudsearch")
+            ? JsonSerializer.Serialize(new { result = new { songs = new object[]
+            {
+                new { id = 1, name = listed, tns = new[] { "灯笼" }, ar = new[] { new { name = "Singer" } }, dt = 200000 },
+                new { id = 2, name = "灯笼", ar = new[] { new { name = "Singer" } }, dt = 260000 },
+            } } })
+            : "{}"));
+        var found = await fixture.Provider.NeteaseCandidates("Lantern Singer", new Track { Title = "Lantern (Live)", Artist = "Singer", Duration = 200 }, TestContext.Current.CancellationToken);
+        Assert.Equal(learned, found.Single(c => c.Id.Id == "2").TitleMatched);
+    }
+
     [Fact]
     public async Task AQqResultWithAnEmptyTitleKeepsItsName()
     {

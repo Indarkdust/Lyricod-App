@@ -9,7 +9,7 @@ public static partial class VideoTitle
     const double Unsure = LyricsSearch.ConfidentScore - 1;
 
     [GeneratedRegex(@"\s*[/／&,，、;×]\s*|\s(?:x|feat\.?|ft\.?|featuring|with)(?=\s)", RegexOptions.IgnoreCase)]
-    private static partial Regex CreditSeparator();
+    internal static partial Regex CreditSeparator();
 
     // Words for another recording when nothing more exact names it: "(Remake Ver.)", "(Demo)", "(网友改编)", "(女声版)",
     // "(抖音DJ)". Latin words end at Latin letters: to \b a Chinese character beside one is part of the word.
@@ -76,7 +76,7 @@ public static partial class VideoTitle
     }
 
     /// <summary>Whether the credits open with the playing artist, under a name the video gives: "Ysabelle Cuevas, BTS" is her cover.</summary>
-    static bool Credited(IEnumerable<string> lead, Track track)
+    internal static bool Credited(IEnumerable<string> lead, Track track)
     {
         var playing = new[] { track.Artist }.Concat(track.ArtistAliases).Select(TrackMatcher.Normalize).Where(s => s.Length > 0).ToHashSet();
         // A credit can be one string ("MAN WITH A MISSION, milet", "Lil Nas X feat. Billy Ray Cyrus", "AC/DC"): whole,
