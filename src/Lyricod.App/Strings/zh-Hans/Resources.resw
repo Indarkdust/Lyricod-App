@@ -210,7 +210,7 @@
   <data name="PronunciationNote" xml:space="preserve"><value>日语优先使用歌词自带的罗马音；没有时尝试通过 Windows 生成，部分汉字可能读错。桌面歌词、歌词岛和歌词窗口可以分别设置是否显示翻译和音译。</value></data>
   <data name="PronunciationNoteNoReader" xml:space="preserve"><value>日语优先使用歌词自带的罗马音；如需在没有罗马音时由 Lyricod 生成，请在「Windows 设置 › 时间和语言 › 语言和区域」中添加日语，然后重新启动 Lyricod。桌面歌词、歌词岛和歌词窗口可以分别设置是否显示翻译和音译。</value></data>
   <data name="LookUpOtherPlayers" xml:space="preserve"><value>为浏览器等应用查找歌词</value></data>
-  <data name="LookUpOtherPlayersDetail" xml:space="preserve"><value>开启后，也会尝试识别浏览器等应用中的歌曲。搜索时会将媒体标题及歌手或频道信息发送给网易云音乐、QQ音乐和 LRCLIB；找不到歌曲时，还会发送给 Apple 的 iTunes 搜索。关闭后只搜索音乐播放器，以及「设置 › 通用 › 跟随」中所选的播放器（浏览器除外）。</value></data>
+  <data name="LookUpOtherPlayersDetail" xml:space="preserve"><value>开启后，也会尝试识别浏览器等应用中的歌曲。搜索时会将媒体标题及歌手或频道信息发送给网易云音乐、QQ音乐和 LRCLIB，必要时还会发送给 Apple 的 iTunes 搜索，查找歌曲在其他地区的名称。关闭后只搜索音乐播放器，以及「设置 › 通用 › 跟随」中所选的播放器（浏览器除外）。</value></data>
   <data name="SourcesHeading" xml:space="preserve"><value>来源</value></data>
   <data name="CurrentSong" xml:space="preserve"><value>当前歌曲</value></data>
   <data name="SearchAgain" xml:space="preserve"><value>重新搜索</value></data>
