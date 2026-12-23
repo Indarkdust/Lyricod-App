@@ -116,6 +116,8 @@ Lyricod searches these sources. When you listen in NetEase Cloud Music or QQ Mus
 - **[LRCLIB](https://lrclib.net)**
 - **[AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db)**, a community collection of word-by-word lyrics with translations and pronunciation. It's used when the others have no synced lyrics, or only line-by-line ones, and it clearly has the same song.
 
+When none of them has a song under the name your player shows, or only LRCLIB does, Lyricod asks Apple's iTunes Search for the name it has in another region, and searches again with that.
+
 Depending on the song, you get word-by-word or line-by-line lyrics, translations and pronunciation. If NetEase Cloud Music has a song word by word and QQ Music only line by line, or the other way round, Lyricod can combine the word-by-word lyrics with the other one's translation.
 
 With word-by-word lyrics, the pronunciation is highlighted as it's sung too. It's on for Japanese and Korean; you can add pinyin in Settings › Lyrics › Pronunciation for. Lyrics are saved on your PC and loaded from there next time.
@@ -172,7 +174,7 @@ Lyrics use Microsoft YaHei by default. In Settings › General › Font you can 
 
 ## Privacy
 
-To find lyrics, Lyricod sends the song title and artist to NetEase Cloud Music and QQ Music, and the title, artist, album and duration to LRCLIB. For the AMLL TTML DB, Lyricod downloads its song list from GitHub, jsDelivr or a mirror (gbclstudio.cn), at most every 6 hours, and looks songs up on your PC. It then downloads only the lyrics it needs, so the site they come from can tell which song that is.
+To find lyrics, Lyricod sends the song title and artist to NetEase Cloud Music and QQ Music, and the title, artist, album and duration to LRCLIB. For the AMLL TTML DB, Lyricod downloads its song list from GitHub, jsDelivr or a mirror (gbclstudio.cn), at most every 6 hours, and looks songs up on your PC. It then downloads only the lyrics it needs, so the site they come from can tell which song that is. If a song can't be found by its name, or only LRCLIB has it, Lyricod also sends the title and artist to Apple's iTunes Search to look up its name in another region.
 
 If **Look up lyrics for browsers and other apps** is on, the title and the artist or channel of what plays there are used for searches too. With it off, Lyricod only searches for music players and the player you chose under Follow (never a browser). It sends nothing else about what you browse or watch.
 
