@@ -218,7 +218,7 @@ public class miletTests
             > TrackMatcher.Score(["us"], ["milet"], 240, other));
     }
 
-    // Released audio tracks as of 2026-12-03; repeated album/single tracks are listed once.
+    // Released audio tracks as of 2026-12-19; repeated album/single tracks are listed once.
     // Includes titled mixes, edits and collaborations below, not repeated concert sets or MV extras.
     // Durations where available: Apple Music Japan (milliseconds); 0 means not independently recorded.
     // Keep source metadata in this test only. The test never fetches a catalog or supplies title aliases.
@@ -355,6 +355,9 @@ public class miletTests
         { "We All Lie", 197700, "" },
         // My Voice, My Life: https://www.sonymusic.co.jp/artist/milet_music/discography/SEXX03330B01A
         { "My Voice, My Life", 238229, "" },
+        // My Voice, My Life (CD): https://www.milet.jp/disco/archive/?SECL-3376
+        { ChristmasEveXmas, 289147, "" },
+        { TraceXmas, 263907, "" },
         // us -acoustic ver.-: https://www.sonymusic.co.jp/artist/milet_music/discography/SEXX01865B01A
         { "us -acoustic ver.-", 170503, "" },
         // Walkin’ In My Lane: https://music.apple.com/jp/album/1618750243
@@ -425,7 +428,8 @@ public class miletTests
             ["inside you", "inside you - From THE FIRST TAKE"],
             ["Fly High", "Fly High -Orchestra Ver.-(milet with NHK交響楽団)"],
             ["Flare", "Flare (FAULHABER & Crazy Donkey Remix) - SACRA BEATS Singles"],
-            ["Trace", "Trace - Short size"],
+            ["Trace", "Trace - Short size", TraceXmas],
+            ["Christmas Eve", ChristmasEveXmas],
             StoryRecordings,
             ["絆ノ奇跡", "絆ノ奇跡 -Instrumental-", "絆ノ奇跡 -TV ver.-"],
             SunnyRecordings,
@@ -448,6 +452,9 @@ public class miletTests
     const string StoryAnime = Story + " - Anime size";
     const string StoryBudokan = Story + " (Live at Nippon Budokan \"Ray of Water\")";
     static readonly string[] StoryRecordings = [Story, StoryAnime, StoryBudokan];
+
+    const string TraceXmas = "Trace - Xmas Ver.";
+    const string ChristmasEveXmas = "Christmas Eve - Xmas Ver.";
 
     const string SunnyAcoustic = "Sunny - A.Gt Session";
     const string SunnyAnime = "Sunny - Anime size";
@@ -528,6 +535,34 @@ public class miletTests
             : SunnyRecordings.Where(title => title != playing).Select(Released).ToArray();
         return CheckProviderRecording(track, new LyricsSearch(isMusicPlayer: false, isBrowser: true),
             Released(playing), wrong, scenario, shown);
+    }
+
+    public static TheoryData<string, string, string, int, string, string, string> OfficialXmasVideoCases()
+    {
+        // Titles from YouTube's oEmbed and lengths from its search page, 2026-12-19.
+        // YouTube writes "Xmas Version" where the catalogs write "Xmas Ver.".
+        (string Id, string Raw, string Channel, int Seconds, string Recording, string Other)[] videos =
+        [
+            ("FX17uu8VIfY", "milet「Christmas Eve」Music Video", OfficialChannel, 255, "Christmas Eve", ChristmasEveXmas),
+            ("zndGiDC2aTQ", "Trace", "milet - Topic", 241, "Trace", TraceXmas),
+            ("OJa2Ba5z5fo", "Christmas Eve - Xmas Version", "milet - Topic", 290, ChristmasEveXmas, "Christmas Eve"),
+            ("P03MvfoEn1Y", "Trace - Xmas Version", "milet - Topic", 264, TraceXmas, "Trace"),
+        ];
+        TheoryData<string, string, string, int, string, string, string> rows = new();
+        foreach (var (id, raw, channel, seconds, recording, other) in videos)
+        foreach (var scenario in new[] { "right-first", "wrong-first", "wrong-only" })
+            rows.Add(id, raw, channel, seconds, recording, scenario, other);
+        return rows;
+    }
+
+    [Theory]
+    [MemberData(nameof(OfficialXmasVideoCases))]
+    public Task OfficialXmasVideosSelectTheRightRecording(string id, string raw, string channel,
+        int seconds, string playing, string scenario, string distractor)
+    {
+        var video = T(raw) with { TrackId = id, Artist = channel, Duration = seconds };
+        return CheckProviderRecording(video, new LyricsSearch(isMusicPlayer: false, isBrowser: true),
+            Released(playing), [Released(distractor)], scenario);
     }
 
     const string StoryBudokanVideoTitle =
