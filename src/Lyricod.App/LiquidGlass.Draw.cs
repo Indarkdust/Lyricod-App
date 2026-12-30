@@ -46,6 +46,21 @@ sealed partial class LiquidGlass
         };
     }
 
+    // Resizing the composition surface at every animation step can
+    // retain GPU allocations. Grow in blocks and reuse the top-left part as the island shrinks.
+    // The brush fills the visual, so undo the extra scaling from the unused pixels. The clip,
+    // lens and light still use the exact island bounds.
+    void FitSurface(int width, int height)
+    {
+        var current = _surface.Size;
+        int w = Math.Max((int)current.Width, (width + 127) / 128 * 128);
+        int h = Math.Max((int)current.Height, (height + 31) / 32 * 32);
+        if (current.Width != w || current.Height != h)
+            CanvasComposition.Resize(_surface, new Windows.Foundation.Size(w, h));
+        var scale = new Vector2((float)w / width, (float)h / height);
+        if (_brush.Scale != scale) _brush.Scale = scale;
+    }
+
     /// <summary>The part of the screen behind the island: bent at the edges, blurred, a little more vivid, tinted, lit.</summary>
     void Draw(CanvasBitmap screen, Look look)
     {
@@ -53,8 +68,7 @@ sealed partial class LiquidGlass
         _drawnAt = Stopwatch.GetTimestamp();
         int width = look.Source.Width, height = look.Source.Height;
         if (width <= 0 || height <= 0) return;
-        if (_surface.Size.Width != width || _surface.Size.Height != height)
-            CanvasComposition.Resize(_surface, new Windows.Foundation.Size(width, height));
+        FitSurface(width, height);
         _behind.Source = screen;
         _behind.TransformMatrix = Matrix3x2.CreateTranslation(-look.Source.X, -look.Source.Y);
         if (look.Lifelike)
